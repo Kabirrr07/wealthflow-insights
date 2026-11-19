@@ -110,7 +110,7 @@ export function InvestmentsPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-violet-600 via-violet-700 to-indigo-800 relative overflow-hidden group">
           <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
           <div className="flex items-center justify-between mb-4">
@@ -210,7 +210,7 @@ export function InvestmentsPage() {
       </div>
 
       {/* Insight cards */}
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
         <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">

@@ -253,7 +253,7 @@ export function DashboardPage() {
       {isIncome ? (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {/* Current Month Card */}
-          <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 relative overflow-hidden group">
+          <div className="rounded-2xl shadow-md border-0 p-5 sm:p-6 text-white bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 relative overflow-hidden group">
             <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
             <div className="flex items-center justify-between mb-4">
               <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
@@ -264,7 +264,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm mb-1 text-blue-100 font-medium">Total Income</p>
-            <h3 className="text-3xl font-extrabold tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               {formatAmount(currentMonthReceived)}
             </h3>
             <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-blue-100">
@@ -287,7 +287,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground mb-1 font-medium">Total Income</p>
-            <h3 className="text-3xl font-extrabold text-foreground tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               {formatAmount(lastMonthReceived)}
             </h3>
             <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
@@ -309,7 +309,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground mb-1 font-medium">Total Income Given</p>
-            <h3 className="text-3xl font-extrabold text-foreground tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               {formatAmount(totalGivenAllTime)}
             </h3>
             <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
@@ -324,7 +324,7 @@ export function DashboardPage() {
         /* Debt Mode 3 Hero Cards */
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {/* I Owe */}
-          <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900 relative overflow-hidden group">
+          <div className="rounded-2xl shadow-md border-0 p-5 sm:p-6 text-white bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900 relative overflow-hidden group">
             <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
             <div className="flex items-center justify-between mb-4">
               <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
@@ -335,7 +335,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm mb-1 text-rose-100 font-medium">I Owe (Borrowed)</p>
-            <h3 className="text-3xl font-extrabold tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               {formatAmount(totalBorrowedOwed)}
             </h3>
             <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-rose-100">
@@ -357,7 +357,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground mb-1 font-medium">I Lent (To Collect)</p>
-            <h3 className="text-3xl font-extrabold text-foreground tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               {formatAmount(totalLentReceivable)}
             </h3>
             <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
@@ -379,7 +379,7 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-sm text-muted-foreground mb-1 font-medium">Settled Debts</p>
-            <h3 className="text-3xl font-extrabold text-foreground tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
               {formatAmount(totalSettledDebt)}
             </h3>
             <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
@@ -393,7 +393,7 @@ export function DashboardPage() {
       )}
 
       {/* Enhanced Cards Section: Interesting Insights & Intelligence */}
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
         {/* All-time Earnings or Volume */}
         <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
           <div className="space-y-1">

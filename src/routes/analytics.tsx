@@ -278,7 +278,7 @@ function AnalyticsPage() {
     (settlementFilter !== "all" ? 1 : 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Title & Filters */}
       <div className="flex flex-col gap-4">
         <div>
@@ -488,7 +488,7 @@ function AnalyticsPage() {
       {/* Charts Grid */}
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
         {/* Monthly Trend Bar Chart with range selector */}
-        <div className="bg-card rounded-2xl shadow-xs border border-border p-6 lg:col-span-2 min-h-[440px] flex flex-col justify-between">
+        <div className="bg-card rounded-2xl shadow-xs border border-border p-4 sm:p-6 lg:col-span-2 min-h-[320px] sm:min-h-[440px] flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
               <div>
@@ -517,7 +517,7 @@ function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="w-full h-[300px]">
+          <div className="w-full h-[240px] sm:h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={monthlyTrendData}
@@ -567,7 +567,7 @@ function AnalyticsPage() {
         </div>
 
         {/* Category Breakdown Donut */}
-        <div className="bg-card rounded-2xl shadow-xs border border-border p-6 min-h-[440px] flex flex-col justify-between">
+        <div className="bg-card rounded-2xl shadow-xs border border-border p-4 sm:p-6 min-h-[320px] sm:min-h-[440px] flex flex-col justify-between">
           <div>
             <h3 className="text-lg font-bold text-foreground tracking-tight mb-1">
               Category Breakdown
@@ -576,7 +576,7 @@ function AnalyticsPage() {
               Distribution across categories for this period
             </p>
           </div>
-          <div className="w-full h-[300px] flex items-center justify-center">
+          <div className="w-full h-[240px] sm:h-[300px] flex items-center justify-center">
             {categoryBreakdownData.length === 0 ? (
               <p className="text-xs text-muted-foreground">No data for this period.</p>
             ) : (

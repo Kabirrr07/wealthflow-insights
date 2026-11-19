@@ -39,7 +39,7 @@ export function ChartsSection({
 }: ChartsSectionProps) {
   return (
     <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
-      <div className="bg-card rounded-2xl shadow-xs border border-border p-6 lg:col-span-2 min-h-[440px] flex flex-col justify-between">
+      <div className="bg-card rounded-2xl shadow-xs border border-border p-4 sm:p-6 lg:col-span-2 min-h-[320px] sm:min-h-[440px] flex flex-col justify-between">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <div>
             <h3 className="text-lg font-bold text-foreground tracking-tight">Monthly Trend</h3>
@@ -65,7 +65,7 @@ export function ChartsSection({
             ))}
           </div>
         </div>
-        <div className="w-full h-[300px]">
+        <div className="w-full h-[240px] sm:h-[300px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={monthlyTrendData} margin={{ top: 10, right: 10, left: 10, bottom: 20 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
@@ -111,7 +111,7 @@ export function ChartsSection({
         </div>
       </div>
 
-      <div className="bg-card rounded-2xl shadow-xs border border-border p-6 min-h-[440px] flex flex-col justify-between">
+      <div className="bg-card rounded-2xl shadow-xs border border-border p-4 sm:p-6 min-h-[320px] sm:min-h-[440px] flex flex-col justify-between">
         <div>
           <h3 className="text-lg font-bold text-foreground tracking-tight mb-1">
             Category Breakdown
@@ -120,7 +120,7 @@ export function ChartsSection({
             Tap a slice to view that category's entries
           </p>
         </div>
-        <div className="w-full h-[300px] flex items-center justify-center">
+        <div className="w-full h-[240px] sm:h-[300px] flex items-center justify-center">
           {categoryBreakdownData.length === 0 ? (
             <p className="text-xs text-muted-foreground">No data for this period.</p>
           ) : (

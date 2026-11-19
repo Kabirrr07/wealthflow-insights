@@ -26,7 +26,7 @@ export function PurchasesKpiCards({
 }: PurchasesKpiCardsProps) {
   const monthLabel = now.toLocaleDateString("en-US", { month: "short", year: "numeric" });
   return (
-    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
       <HintCard
         showChip={false}
         hint={

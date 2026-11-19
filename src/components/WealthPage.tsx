@@ -122,7 +122,7 @@ export function WealthPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
         <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 relative overflow-hidden group">
           <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
           <div className="flex items-center justify-between mb-4">
@@ -186,7 +186,7 @@ export function WealthPage() {
 
       {/* Category breakdown */}
       {wealthCategories.length > 0 && (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
           {wealthCategories.map((c) => {
             const amt = byCategory.get(c.id) || 0;
             const pct = totalWealth > 0 ? (amt / totalWealth) * 100 : 0;

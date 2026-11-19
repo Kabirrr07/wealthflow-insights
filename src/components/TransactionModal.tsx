@@ -163,7 +163,7 @@ export function TransactionModal() {
 
   return (
     <Dialog open={isAddModalOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-[540px] p-6 max-h-[92vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[540px] max-w-[calc(100vw-1.5rem)] p-4 sm:p-6 max-h-[88vh] sm:max-h-[92vh] overflow-y-auto rounded-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5 mb-1">
             <span

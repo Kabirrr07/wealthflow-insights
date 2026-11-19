@@ -188,9 +188,9 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pb-24 md:pb-8 flex flex-col">
+      <main className="flex-1 overflow-y-auto pb-28 md:pb-8 flex flex-col">
         {/* Top bar for mobile header */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-card sticky top-0 z-40">
+        <header className="md:hidden flex items-center justify-between px-4 py-2.5 border-b border-border bg-card/95 backdrop-blur-md sticky top-0 z-40">
           <div className="flex items-center gap-2.5">
             <div
               className={`p-2 rounded-lg text-white ${isIncome ? "bg-blue-600" : "bg-rose-600"}`}
@@ -225,108 +225,85 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         {/* Page Content */}
-        <div className="max-w-6xl w-full mx-auto p-4 md:p-8 flex-1">{children}</div>
+        <div className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1">{children}</div>
       </main>
 
-      {/* Mobile Bottom Navigation — horizontally scrollable to fit all sections */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex items-stretch min-w-max px-1 py-1.5 gap-0.5">
-          <Link
-            to="/"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath === "/"
-                ? isIncome
-                  ? "text-blue-600"
-                  : "text-rose-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <LayoutDashboard className="w-5 h-5 mb-0.5" />
-            <span>Home</span>
-          </Link>
-          <Link
-            to="/incomes"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/incomes")
-                ? isIncome
-                  ? "text-blue-600"
-                  : "text-rose-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <List className="w-5 h-5 mb-0.5" />
-            <span>{isIncome ? "Income" : "Debts"}</span>
-          </Link>
-          <Link
-            to="/wealth"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/wealth")
-                ? "text-emerald-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Gem className="w-5 h-5 mb-0.5" />
-            <span>Wealth</span>
-          </Link>
-          <Link
-            to="/investments"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/investments")
-                ? "text-violet-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <PiggyBank className="w-5 h-5 mb-0.5" />
-            <span>Invest</span>
-          </Link>
-          <Link
-            to="/emis"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/emis")
-                ? "text-teal-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <CreditCard className="w-5 h-5 mb-0.5" />
-            <span>EMIs</span>
-          </Link>
-          <Link
-            to="/purchases"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/purchases")
-                ? "text-pink-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <ShoppingBag className="w-5 h-5 mb-0.5" />
-            <span>Buy</span>
-          </Link>
-          <Link
-            to="/analytics"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/analytics")
-                ? isIncome
-                  ? "text-blue-600"
-                  : "text-rose-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <PieChart className="w-5 h-5 mb-0.5" />
-            <span>Insights</span>
-          </Link>
-          <Link
-            to="/settings"
-            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
-              currentPath.startsWith("/settings")
-                ? isIncome
-                  ? "text-blue-600"
-                  : "text-rose-600"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Settings className="w-5 h-5 mb-0.5" />
-            <span>Settings</span>
-          </Link>
+      {/* Mobile Bottom Navigation — fixed tab bar with all sections visible */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-stretch">
+          {(
+            [
+              { to: "/", label: "Home", icon: LayoutDashboard, active: currentPath === "/" },
+              {
+                to: "/incomes",
+                label: isIncome ? "Income" : "Debts",
+                icon: List,
+                active: currentPath.startsWith("/incomes"),
+              },
+              {
+                to: "/wealth",
+                label: "Wealth",
+                icon: Gem,
+                active: currentPath.startsWith("/wealth"),
+              },
+              {
+                to: "/investments",
+                label: "Invest",
+                icon: PiggyBank,
+                active: currentPath.startsWith("/investments"),
+              },
+              {
+                to: "/emis",
+                label: "EMIs",
+                icon: CreditCard,
+                active: currentPath.startsWith("/emis"),
+              },
+              {
+                to: "/purchases",
+                label: "Buys",
+                icon: ShoppingBag,
+                active: currentPath.startsWith("/purchases"),
+              },
+              {
+                to: "/analytics",
+                label: "Stats",
+                icon: PieChart,
+                active: currentPath.startsWith("/analytics"),
+              },
+              {
+                to: "/settings",
+                label: "Settings",
+                icon: Settings,
+                active: currentPath.startsWith("/settings"),
+              },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const activeColor =
+              item.to === "/wealth"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : item.to === "/investments"
+                  ? "text-violet-600 dark:text-violet-400"
+                  : item.to === "/emis"
+                    ? "text-teal-600 dark:text-teal-400"
+                    : item.to === "/purchases"
+                      ? "text-pink-600 dark:text-pink-400"
+                      : isIncome
+                        ? "text-blue-600 dark:text-blue-400"
+                        : "text-rose-600 dark:text-rose-400";
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[9px] font-medium min-w-0 transition-colors ${
+                  item.active ? activeColor : "text-muted-foreground"
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px] shrink-0" />
+                <span className="truncate max-w-full leading-tight">{item.label}</span>
+              </Link>
+            );
+          })}
         </div>
       </nav>
 

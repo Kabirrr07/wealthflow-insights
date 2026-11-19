@@ -22,7 +22,7 @@ export function AnalyticsKpiCards({
   formatAmount,
 }: AnalyticsKpiCardsProps) {
   return (
-    <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
+    <div className="grid gap-3 sm:gap-4 grid-cols-2 sm:grid-cols-3">
       <HintCard
         hint={
           <div className="space-y-1.5">
