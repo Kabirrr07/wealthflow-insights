@@ -277,3 +277,139 @@ export function computeEMIPortfolio(emis: EMI[], ref: Date = new Date()): EMIPor
     totalPrincipal: Math.round(totalPrincipal * 100) / 100,
   };
 }
+
+/** Months since epoch (0 = Jan 1970) for a YYYY-MM-DD date — stable month arithmetic. */
+function monthIndex(dateStr: string): number {
+  const d = new Date(dateStr + "T00:00:00");
+  return d.getFullYear() * 12 + d.getMonth();
+}
+
+export interface YearlyPaidStat {
+  year: number;
+  paid: number;
+  interest: number;
+  principal: number;
+  installments: number;
+}
+
+interface ScheduleInstallment {
+  monthIdx: number;
+  interest: number;
+  principal: number;
+  paid: boolean;
+}
+
+/** Build the full amortization schedule for one EMI, marking paid installments
+ *  (every installment whose due date has already passed, per "past dates are paid"). */
+function buildSchedule(emi: EMI, ref: Date): ScheduleInstallment[] {
+  const totalMonths = monthsBetween(emi.startDate, emi.endDate);
+  const startIdx = monthIndex(emi.startDate);
+  const startDay = new Date(emi.startDate + "T00:00:00").getDate();
+  const refIdx = ref.getFullYear() * 12 + ref.getMonth();
+  const monthlyRate = emi.interestRate / 100 / 12;
+  let outstanding = emi.totalAmount;
+  const schedule: ScheduleInstallment[] = [];
+  for (let i = 0; i < totalMonths; i++) {
+    const monthIdx = startIdx + i;
+    const interest = outstanding * monthlyRate;
+    const principal = Math.max(0, emi.monthlyAmount - interest);
+    outstanding = Math.max(0, outstanding - principal);
+    let paid = false;
+    if (monthIdx < refIdx) paid = true;
+    else if (monthIdx === refIdx && ref.getDate() >= startDay) paid = true;
+    schedule.push({ monthIdx, interest, principal, paid });
+  }
+  return schedule;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** EMI paid grouped by calendar year (this year vs last year + full history). */
+export function computeYearlyStats(
+  emis: EMI[],
+  ref: Date = new Date(),
+): { thisYear: YearlyPaidStat; lastYear: YearlyPaidStat; byYear: YearlyPaidStat[] } {
+  const yearMap = new Map<number, YearlyPaidStat>();
+  emis.forEach((emi) => {
+    buildSchedule(emi, ref).forEach((inst) => {
+      if (!inst.paid) return;
+      const year = Math.floor(inst.monthIdx / 12);
+      const existing = yearMap.get(year) ?? {
+        year,
+        paid: 0,
+        interest: 0,
+        principal: 0,
+        installments: 0,
+      };
+      existing.paid += emi.monthlyAmount;
+      existing.interest += inst.interest;
+      existing.principal += inst.principal;
+      existing.installments += 1;
+      yearMap.set(year, existing);
+    });
+  });
+  const byYear = Array.from(yearMap.values())
+    .sort((a, b) => a.year - b.year)
+    .map((s) => ({
+      ...s,
+      paid: round2(s.paid),
+      interest: round2(s.interest),
+      principal: round2(s.principal),
+    }));
+  const curYear = ref.getFullYear();
+  const thisYear = byYear.find((y) => y.year === curYear) ?? {
+    year: curYear,
+    paid: 0,
+    interest: 0,
+    principal: 0,
+    installments: 0,
+  };
+  const lastYear = byYear.find((y) => y.year === curYear - 1) ?? {
+    year: curYear - 1,
+    paid: 0,
+    interest: 0,
+    principal: 0,
+    installments: 0,
+  };
+  return { thisYear, lastYear, byYear };
+}
+
+export interface MonthlyPaidPoint {
+  key: string;
+  label: string;
+  paid: number;
+  cumulative: number;
+}
+
+/** Monthly EMI paid (bars) + running cumulative total (line) for the last N months. */
+export function computePaidSeries(
+  emis: EMI[],
+  ref: Date = new Date(),
+  months = 12,
+): MonthlyPaidPoint[] {
+  const refIdx = ref.getFullYear() * 12 + ref.getMonth();
+  const monthMap = new Map<number, number>();
+  let minIdx = Infinity;
+  emis.forEach((emi) => {
+    buildSchedule(emi, ref).forEach((inst) => {
+      if (!inst.paid) return;
+      monthMap.set(inst.monthIdx, (monthMap.get(inst.monthIdx) ?? 0) + emi.monthlyAmount);
+      minIdx = Math.min(minIdx, inst.monthIdx);
+    });
+  });
+  if (minIdx === Infinity) minIdx = refIdx;
+  const all: MonthlyPaidPoint[] = [];
+  let cumulative = 0;
+  for (let i = minIdx; i <= refIdx; i++) {
+    const paid = monthMap.get(i) ?? 0;
+    cumulative += paid;
+    const d = new Date(Math.floor(i / 12), i % 12, 1);
+    all.push({
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      label: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }),
+      paid: round2(paid),
+      cumulative: round2(cumulative),
+    });
+  }
+  return all.slice(-months);
+}

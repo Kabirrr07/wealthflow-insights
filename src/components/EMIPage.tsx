@@ -14,12 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { EmiKpiCards } from "@/components/EmiKpiCards";
+import { EmiYearlyCharts } from "@/components/EmiYearlyCharts";
 import {
   computeEMI,
   computeEMIStats,
   computeEMIPortfolio,
+  computeYearlyStats,
+  computePaidSeries,
   monthsBetween,
-  monthsElapsed,
   type EMIInput,
 } from "@/lib/emi-finance";
 
@@ -83,6 +85,9 @@ export function EMIPage() {
     return result;
   }, [emis, transactions, now]);
 
+  const yearly = useMemo(() => computeYearlyStats(emis, now), [emis, now]);
+  const paidSeries = useMemo(() => computePaidSeries(emis, now, 12), [emis, now]);
+
   const openAdd = () => {
     setEditing(null);
     setIsModalOpen(true);
@@ -130,6 +135,7 @@ export function EMIPage() {
         portfolio={portfolio}
         remainingAfterEMI={remainingAfterEMI}
         incomeThisMonth={incomeThisMonth}
+        yearly={yearly}
         formatAmount={formatAmount}
       />
 
@@ -201,6 +207,13 @@ export function EMIPage() {
           </div>
         </div>
       </div>
+
+      <EmiYearlyCharts
+        yearly={yearly}
+        paidSeries={paidSeries}
+        currencySymbol={currency.symbol}
+        formatAmount={formatAmount}
+      />
 
       {/* EMI list */}
       <div className="space-y-3.5">

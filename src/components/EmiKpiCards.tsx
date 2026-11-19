@@ -1,12 +1,23 @@
 import { HintCard, HintLine } from "@/components/HintCard";
-import { Receipt, PiggyBank, TrendingDown, Wallet, Percent, Coins, Clock } from "lucide-react";
-import type { EMIPortfolioStats } from "@/lib/emi-finance";
+import {
+  Receipt,
+  PiggyBank,
+  TrendingDown,
+  Wallet,
+  Percent,
+  Coins,
+  Clock,
+  TrendingUp,
+  Calendar,
+} from "lucide-react";
+import type { EMIPortfolioStats, YearlyPaidStat } from "@/lib/emi-finance";
 
 interface EmiKpiCardsProps {
   now: Date;
   portfolio: EMIPortfolioStats;
   remainingAfterEMI: number;
   incomeThisMonth: number;
+  yearly: { thisYear: YearlyPaidStat; lastYear: YearlyPaidStat };
   formatAmount: (n: number) => string;
 }
 
@@ -15,6 +26,7 @@ export function EmiKpiCards({
   portfolio,
   remainingAfterEMI,
   incomeThisMonth,
+  yearly,
   formatAmount,
 }: EmiKpiCardsProps) {
   const monthLabel = now.toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -270,6 +282,75 @@ export function EmiKpiCards({
           </h3>
           <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
             Cumulative across all EMIs
+          </div>
+        </div>
+      </HintCard>
+
+      {/* Paid this year */}
+      <HintCard
+        hint={
+          <div className="space-y-1.5">
+            <p className="font-semibold text-foreground">
+              Total EMI paid this year ({yearly.thisYear.year})
+            </p>
+            <HintLine label="Installments" value={yearly.thisYear.installments} />
+            <HintLine label="Interest" value={formatAmount(yearly.thisYear.interest)} />
+            <HintLine label="Principal" value={formatAmount(yearly.thisYear.principal)} />
+            <p className="text-[11px] text-muted-foreground pt-1">
+              Sum of every installment whose due date has already passed this calendar year.
+            </p>
+          </div>
+        }
+      >
+        <div className="rounded-2xl shadow-xs p-5 sm:p-6 bg-card border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2.5 bg-teal-500/10 rounded-xl">
+              <TrendingUp className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+            </div>
+            <span className="text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-500/10 px-2.5 py-1 rounded-full">
+              {yearly.thisYear.year}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground mb-1 font-medium">Paid This Year</p>
+          <h3 className="text-2xl font-extrabold text-foreground tracking-tight">
+            {formatAmount(yearly.thisYear.paid)}
+          </h3>
+          <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
+            {yearly.thisYear.installments} installments · Interest{" "}
+            {formatAmount(yearly.thisYear.interest)}
+          </div>
+        </div>
+      </HintCard>
+
+      {/* Paid last year */}
+      <HintCard
+        hint={
+          <div className="space-y-1.5">
+            <p className="font-semibold text-foreground">
+              Total EMI paid last year ({yearly.lastYear.year})
+            </p>
+            <HintLine label="Installments" value={yearly.lastYear.installments} />
+            <HintLine label="Interest" value={formatAmount(yearly.lastYear.interest)} />
+            <HintLine label="Principal" value={formatAmount(yearly.lastYear.principal)} />
+          </div>
+        }
+      >
+        <div className="rounded-2xl shadow-xs p-5 sm:p-6 bg-card border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2.5 bg-slate-500/10 rounded-xl">
+              <Calendar className="w-6 h-6 text-slate-600 dark:text-slate-400" />
+            </div>
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-500/10 px-2.5 py-1 rounded-full">
+              {yearly.lastYear.year}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground mb-1 font-medium">Paid Last Year</p>
+          <h3 className="text-2xl font-extrabold text-foreground tracking-tight">
+            {formatAmount(yearly.lastYear.paid)}
+          </h3>
+          <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
+            {yearly.lastYear.installments} installments · Interest{" "}
+            {formatAmount(yearly.lastYear.interest)}
           </div>
         </div>
       </HintCard>
