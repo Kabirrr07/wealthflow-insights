@@ -89,9 +89,7 @@ export function TransactionModal() {
     }
   }, [editingTransaction, isAddModalOpen]);
 
-  const availableCategories = categories.filter(
-    (c) => c.mode === currentMode || c.mode === "both"
-  );
+  const availableCategories = categories.filter((c) => c.mode === currentMode || c.mode === "both");
 
   const handleClose = () => {
     setIsAddModalOpen(false);
@@ -130,7 +128,9 @@ export function TransactionModal() {
         flowType,
         isSettled: currentMode === "debt" ? isSettled : undefined,
       });
-      toast.success(currentMode === "income" ? "Income updated successfully!" : "Debt updated successfully!");
+      toast.success(
+        currentMode === "income" ? "Income updated successfully!" : "Debt updated successfully!",
+      );
     } else {
       addTransaction({
         mode: currentMode,
@@ -146,7 +146,9 @@ export function TransactionModal() {
         flowType,
         isSettled: currentMode === "debt" ? isSettled : undefined,
       });
-      toast.success(currentMode === "income" ? "Income added successfully!" : "Debt record added successfully!");
+      toast.success(
+        currentMode === "income" ? "Income added successfully!" : "Debt record added successfully!",
+      );
     }
     handleClose();
   };
@@ -158,9 +160,7 @@ export function TransactionModal() {
           <div className="flex items-center gap-2.5 mb-1">
             <span
               className={`p-2 rounded-xl shadow-xs ${
-                currentMode === "income"
-                  ? "bg-blue-600 text-white"
-                  : "bg-rose-600 text-white"
+                currentMode === "income" ? "bg-blue-600 text-white" : "bg-rose-600 text-white"
               }`}
             >
               <Wallet className="w-5 h-5" />
@@ -199,7 +199,11 @@ export function TransactionModal() {
                 }`}
               >
                 <ArrowDownLeft className="w-4 h-4 shrink-0" />
-                <span>{currentMode === "income" ? "Income Received (Earned)" : "I Borrowed (Liabilities)"}</span>
+                <span>
+                  {currentMode === "income"
+                    ? "Income Received (Earned)"
+                    : "I Borrowed (Liabilities)"}
+                </span>
               </button>
               <button
                 type="button"
@@ -211,7 +215,9 @@ export function TransactionModal() {
                 }`}
               >
                 <ArrowUpRight className="w-4 h-4 shrink-0" />
-                <span>{currentMode === "income" ? "Income Given (Disbursed)" : "I Lent (To Collect)"}</span>
+                <span>
+                  {currentMode === "income" ? "Income Given (Disbursed)" : "I Lent (To Collect)"}
+                </span>
               </button>
             </div>
           </div>
@@ -326,12 +332,16 @@ export function TransactionModal() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="counterparty" className="text-xs font-semibold text-foreground">
-                {currentMode === "income" ? "Client / Source / Employer" : "Borrower / Lender / Bank"}
+                {currentMode === "income"
+                  ? "Client / Source / Employer"
+                  : "Borrower / Lender / Bank"}
               </Label>
               <Input
                 id="counterparty"
                 placeholder={
-                  currentMode === "income" ? "e.g. Stripe, Upwork, Landlord" : "e.g. John Doe, Chase Bank"
+                  currentMode === "income"
+                    ? "e.g. Stripe, Upwork, Landlord"
+                    : "e.g. John Doe, Chase Bank"
                 }
                 value={counterparty}
                 onChange={(e) => setCounterparty(e.target.value)}
@@ -374,7 +384,8 @@ export function TransactionModal() {
 
               <div className="pt-2 border-t border-border flex items-center justify-between gap-3">
                 <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-muted-foreground" /> Expected Repayment Due Date:
+                  <Clock className="w-3.5 h-3.5 text-muted-foreground" /> Expected Repayment Due
+                  Date:
                 </span>
                 <Input
                   type="date"
@@ -402,7 +413,12 @@ export function TransactionModal() {
           </div>
 
           <DialogFooter className="pt-3 flex sm:justify-between items-center gap-2">
-            <Button type="button" variant="outline" onClick={handleClose} className="h-10 text-xs font-semibold">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              className="h-10 text-xs font-semibold"
+            >
               Cancel
             </Button>
             <Button

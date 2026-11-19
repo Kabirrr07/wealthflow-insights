@@ -34,15 +34,23 @@ export const Route = createFileRoute("/incomes")({
   head: () => ({
     meta: [
       { title: "Incomes & Debts — IncomeTracker Pro" },
-      { name: "description", content: "Comprehensive transaction registry with multi-criteria filters, date periods, payment channels, sorting, batch operations and CSV export." },
+      {
+        name: "description",
+        content:
+          "Comprehensive transaction registry with multi-criteria filters, date periods, payment channels, sorting, batch operations and CSV export.",
+      },
       { property: "og:title", content: "Incomes & Debts — IncomeTracker Pro" },
-      { property: "og:description", content: "Filter, search, and manage all your income streams and records." },
+      {
+        property: "og:description",
+        content: "Filter, search, and manage all your income streams and records.",
+      },
     ],
   }),
   component: IncomesPage,
 });
 
-type DatePeriod = "this_month" | "last_month" | "this_quarter" | "this_year" | "last_year" | "all_time" | "custom";
+type DatePeriod =
+  "this_month" | "last_month" | "this_quarter" | "this_year" | "last_year" | "all_time" | "custom";
 type SortOption = "date_desc" | "date_asc" | "amount_desc" | "amount_asc" | "title_asc";
 
 function IncomesPage() {
@@ -127,7 +135,7 @@ function IncomesPage() {
           t.title.toLowerCase().includes(q) ||
           (t.notes && t.notes.toLowerCase().includes(q)) ||
           (t.counterparty && t.counterparty.toLowerCase().includes(q)) ||
-          t.category.toLowerCase().includes(q)
+          t.category.toLowerCase().includes(q),
       );
     }
 
@@ -219,7 +227,17 @@ function IncomesPage() {
       toast.error("No transactions to export");
       return;
     }
-    const headers = ["ID", "Title", "Amount", "Currency", "Date", "Category", "FlowType", "Counterparty", "Notes"];
+    const headers = [
+      "ID",
+      "Title",
+      "Amount",
+      "Currency",
+      "Date",
+      "Category",
+      "FlowType",
+      "Counterparty",
+      "Notes",
+    ];
     const rows = filteredTransactions.map((t) => [
       t.id,
       `"${t.title.replace(/"/g, '""')}"`,
@@ -232,11 +250,16 @@ function IncomesPage() {
       `"${(t.notes || "").replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `${mode}_transactions_${period}_${new Date().toISOString().split("T")[0]}.csv`);
+    link.setAttribute(
+      "download",
+      `${mode}_transactions_${period}_${new Date().toISOString().split("T")[0]}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -279,10 +302,11 @@ function IncomesPage() {
             variant="outline"
             size="sm"
             onClick={exportToCSV}
-            className="text-xs h-9"
+            className="text-xs h-9 flex-1 sm:flex-none"
           >
             <FileSpreadsheet className="w-4 h-4 mr-1.5 text-emerald-600" />
-            Export CSV
+            <span className="sm:hidden">CSV</span>
+            <span className="hidden sm:inline">Export CSV</span>
           </Button>
 
           <Button
@@ -290,7 +314,7 @@ function IncomesPage() {
               setEditingTransaction(null);
               setIsAddModalOpen(true);
             }}
-            className={`shadow-sm font-semibold transition-all h-9 ${
+            className={`shadow-sm font-semibold transition-all h-9 flex-1 sm:flex-none ${
               isIncome
                 ? "bg-blue-600 hover:bg-blue-700 text-white"
                 : "bg-rose-600 hover:bg-rose-700 text-white"
@@ -302,15 +326,15 @@ function IncomesPage() {
         </div>
       </div>
 
-      {/* Date Period Filter Pills (Exact original replica + improved custom range) */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Date Period Filter Pills (horizontally scrollable on mobile) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {periods.map((p) => {
           const isActive = period === p.key;
           return (
             <button
               key={p.key}
               onClick={() => setPeriod(p.key)}
-              className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all border ${
+              className={`px-3.5 py-1.5 text-xs sm:text-sm font-medium rounded-full transition-all border whitespace-nowrap shrink-0 ${
                 isActive
                   ? isIncome
                     ? "bg-blue-600 text-white border-blue-600 shadow-xs"

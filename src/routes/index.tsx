@@ -32,9 +32,16 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Dashboard — IncomeTracker Pro" },
-      { name: "description", content: "Supercharged financial control dashboard with live income metrics, monthly velocity, debt exposure and interactive insights." },
+      {
+        name: "description",
+        content:
+          "Supercharged financial control dashboard with live income metrics, monthly velocity, debt exposure and interactive insights.",
+      },
       { property: "og:title", content: "Dashboard — IncomeTracker Pro" },
-      { property: "og:description", content: "Live real-time financial tracking for incomes, cashflow, and liabilities." },
+      {
+        property: "og:description",
+        content: "Live real-time financial tracking for incomes, cashflow, and liabilities.",
+      },
     ],
   }),
   component: DashboardPage,
@@ -92,15 +99,11 @@ export function DashboardPage() {
   }, [modeTx]);
 
   const totalGivenAllTime = useMemo(() => {
-    return modeTx
-      .filter((t) => t.flowType === "given")
-      .reduce((sum, t) => sum + t.amount, 0);
+    return modeTx.filter((t) => t.flowType === "given").reduce((sum, t) => sum + t.amount, 0);
   }, [modeTx]);
 
   const totalReceivedAllTime = useMemo(() => {
-    return modeTx
-      .filter((t) => t.flowType === "received")
-      .reduce((sum, t) => sum + t.amount, 0);
+    return modeTx.filter((t) => t.flowType === "received").reduce((sum, t) => sum + t.amount, 0);
   }, [modeTx]);
 
   // MoM growth percentage
@@ -114,7 +117,7 @@ export function DashboardPage() {
   // Income Goal Completion
   const goalProgress = Math.min(
     Math.round((currentMonthReceived / Math.max(monthlyIncomeGoal, 1)) * 100),
-    100
+    100,
   );
 
   // Debt metrics if mode === "debt"
@@ -131,9 +134,7 @@ export function DashboardPage() {
   }, [modeTx]);
 
   const totalSettledDebt = useMemo(() => {
-    return modeTx
-      .filter((t) => t.isSettled)
-      .reduce((sum, t) => sum + t.amount, 0);
+    return modeTx.filter((t) => t.isSettled).reduce((sum, t) => sum + t.amount, 0);
   }, [modeTx]);
 
   // Average ticket size
@@ -168,9 +169,7 @@ export function DashboardPage() {
     if (recentFilter !== "all") {
       list = list.filter((t) => t.flowType === recentFilter);
     }
-    return list
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 6);
+    return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
   }, [modeTx, recentFilter]);
 
   // Category map for quick color lookup
@@ -255,9 +254,7 @@ export function DashboardPage() {
                 {momGrowth >= 0 ? "+" : ""}
                 {momGrowth.toFixed(1)}% vs last month
               </span>
-              <span>
-                {now.toLocaleDateString("en-US", { month: "short", year: "numeric" })}
-              </span>
+              <span>{now.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
             </div>
           </div>
 
@@ -386,7 +383,9 @@ export function DashboardPage() {
               {isIncome ? "All-Time Earned" : "Total Debt Volume"}
             </span>
             <p className="text-xl font-extrabold text-foreground">
-              {isIncome ? formatAmount(totalReceivedAllTime) : formatAmount(totalBorrowedOwed + totalLentReceivable)}
+              {isIncome
+                ? formatAmount(totalReceivedAllTime)
+                : formatAmount(totalBorrowedOwed + totalLentReceivable)}
             </p>
             <span className="text-[11px] text-muted-foreground block">
               Cumulative lifetime volume
@@ -421,9 +420,7 @@ export function DashboardPage() {
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
               Average Transaction
             </span>
-            <p className="text-xl font-extrabold text-foreground">
-              {formatAmount(averageTicket)}
-            </p>
+            <p className="text-xl font-extrabold text-foreground">{formatAmount(averageTicket)}</p>
             <span className="text-[11px] text-muted-foreground block">
               Across {modeTx.length} recorded items
             </span>
@@ -474,7 +471,9 @@ export function DashboardPage() {
                 {formatAmount(Math.abs(totalLentReceivable - totalBorrowedOwed))}
               </p>
               <span className="text-[11px] text-muted-foreground block">
-                {totalLentReceivable >= totalBorrowedOwed ? "Surplus receivable" : "Net liability exposure"}
+                {totalLentReceivable >= totalBorrowedOwed
+                  ? "Surplus receivable"
+                  : "Net liability exposure"}
               </span>
             </div>
             <div
@@ -492,7 +491,7 @@ export function DashboardPage() {
 
       {/* Recent Transactions List */}
       <div className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold text-foreground tracking-tight">
               Recent {isIncome ? "Incomes" : "Debts"}
@@ -502,13 +501,15 @@ export function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between sm:justify-end gap-2">
             {/* Quick Flow Filter */}
             <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border text-xs">
               <button
                 onClick={() => setRecentFilter("all")}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  recentFilter === "all" ? "bg-card text-foreground font-semibold shadow-xs" : "text-muted-foreground"
+                  recentFilter === "all"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground"
                 }`}
               >
                 All
@@ -516,7 +517,9 @@ export function DashboardPage() {
               <button
                 onClick={() => setRecentFilter("received")}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  recentFilter === "received" ? "bg-card text-foreground font-semibold shadow-xs" : "text-muted-foreground"
+                  recentFilter === "received"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground"
                 }`}
               >
                 {isIncome ? "Earned" : "Borrowed"}
@@ -524,7 +527,9 @@ export function DashboardPage() {
               <button
                 onClick={() => setRecentFilter("given")}
                 className={`px-2.5 py-1 rounded-md transition-colors ${
-                  recentFilter === "given" ? "bg-card text-foreground font-semibold shadow-xs" : "text-muted-foreground"
+                  recentFilter === "given"
+                    ? "bg-card text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground"
                 }`}
               >
                 {isIncome ? "Given" : "Lent"}
@@ -559,7 +564,9 @@ export function DashboardPage() {
                   setEditingTransaction(null);
                   setIsAddModalOpen(true);
                 }}
-                className={isIncome ? "bg-blue-600 text-white text-xs" : "bg-rose-600 text-white text-xs"}
+                className={
+                  isIncome ? "bg-blue-600 text-white text-xs" : "bg-rose-600 text-white text-xs"
+                }
               >
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 Add {isIncome ? "Income" : "Debt"}
@@ -574,7 +581,7 @@ export function DashboardPage() {
                     key={tx.id}
                     className="p-4 sm:p-5 flex items-center justify-between hover:bg-muted/40 transition-colors"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-white shadow-xs"
                         style={{ backgroundColor: catColor }}
@@ -583,7 +590,7 @@ export function DashboardPage() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-foreground truncate">
+                          <h4 className="text-sm font-semibold text-foreground truncate max-w-[160px] sm:max-w-none">
                             {tx.title}
                           </h4>
                           {tx.isSettled && (
@@ -597,23 +604,15 @@ export function DashboardPage() {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                          <span>{tx.category}</span>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 flex-wrap">
+                          <span className="font-medium text-foreground/80">{tx.category}</span>
                           <span>•</span>
                           <span>{tx.date}</span>
                           {tx.counterparty && (
                             <>
-                              <span>•</span>
-                              <span className="font-medium text-foreground/80 truncate max-w-[140px]">
+                              <span className="hidden sm:inline">•</span>
+                              <span className="font-medium text-foreground/80 truncate max-w-[100px] sm:max-w-[140px] hidden sm:inline">
                                 {tx.counterparty}
-                              </span>
-                            </>
-                          )}
-                          {tx.paymentMethod && (
-                            <>
-                              <span>•</span>
-                              <span className="text-[11px] text-muted-foreground">
-                                {tx.paymentMethod}
                               </span>
                             </>
                           )}
@@ -621,10 +620,10 @@ export function DashboardPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                       <div className="text-right">
                         <p
-                          className={`text-base font-bold ${
+                          className={`text-sm sm:text-base font-bold ${
                             tx.flowType === "received"
                               ? isIncome
                                 ? "text-emerald-600 dark:text-emerald-400"
@@ -635,14 +634,14 @@ export function DashboardPage() {
                           {tx.flowType === "received" ? "+" : "-"}
                           {formatAmount(tx.amount)}
                         </p>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider hidden sm:block">
                           {tx.flowType === "received"
                             ? isIncome
                               ? "Received"
                               : "Borrowed"
                             : isIncome
-                            ? "Given"
-                            : "Lent"}
+                              ? "Given"
+                              : "Lent"}
                         </p>
                       </div>
 
@@ -666,7 +665,7 @@ export function DashboardPage() {
                           setEditingTransaction(tx);
                           setIsAddModalOpen(true);
                         }}
-                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2.5"
+                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2 sm:px-2.5"
                       >
                         Edit
                       </Button>
