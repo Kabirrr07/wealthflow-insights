@@ -63,7 +63,7 @@ export function EMIPage() {
   const [editing, setEditing] = useState<EMI | null>(null);
 
   const now = new Date();
-  const currentMonthKey = now.toISOString().substring(0, 7);
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   // Monthly EMI obligation (sum of active EMIs for current month)
   const monthlyEMITotal = useMemo(() => {
@@ -122,7 +122,7 @@ export function EMIPage() {
       [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = d.toISOString().substring(0, 7);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
       const emi = emis.reduce((sum, e) => {
         const start = new Date(e.startDate + "T00:00:00");

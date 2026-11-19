@@ -200,7 +200,7 @@ function AnalyticsPage() {
     const monthsCount = range === 0 ? 24 : range;
     for (let i = monthsCount - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = d.toISOString().substring(0, 7);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
       result.push({ key, label, amount: 0 });
     }
@@ -617,6 +617,7 @@ function AnalyticsPage() {
                         key={`cell-${index}`}
                         fill={entry.color}
                         className="cursor-pointer outline-none"
+                        onClick={() => setSelectedCategory(entry.name)}
                       />
                     ))}
                   </Pie>

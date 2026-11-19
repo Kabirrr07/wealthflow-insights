@@ -43,7 +43,7 @@ export function PurchasesPage() {
   const [editing, setEditing] = useState<Purchase | null>(null);
 
   const now = new Date();
-  const currentMonthKey = now.toISOString().substring(0, 7);
+  const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   const totalSpent = useMemo(() => purchases.reduce((s, p) => s + p.amount, 0), [purchases]);
 
@@ -86,7 +86,7 @@ export function PurchasesPage() {
     }[] = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const key = d.toISOString().substring(0, 7);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
       const spent = purchases
         .filter((p) => p.date.substring(0, 7) === key)
