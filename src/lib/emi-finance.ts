@@ -1,0 +1,271 @@
+import type { EMI } from "./types";
+
+/**
+ * EMI finance helpers.
+ *
+ * Two ways to define a loan:
+ *  - Principal + annual interest % + tenure (months) → we compute the monthly EMI.
+ *  - Principal + monthly EMI + tenure → we derive the implied interest %.
+ *
+ * Auto-calculation rules (the "smart" part):
+ *  - If the user enters principal, interest %, and number of EMIs (tenure),
+ *    we compute the monthly EMI via the standard amortization formula.
+ *  - If the user enters principal, monthly EMI, and number of EMIs, we solve
+ *    for the implied annual interest rate (bisection on the amortization formula).
+ *  - The end date is always derived from start date + number of EMIs.
+ *  - Interest paid = total payable − principal.
+ */
+
+export interface EMIInput {
+  principal: number; // total loan amount
+  monthlyAmount?: number; // monthly EMI (optional — may be auto-computed)
+  interestRate: number; // annual interest % (may be 0)
+  numberOfEMIs: number; // tenure in months
+  startDate: string; // YYYY-MM-DD
+}
+
+export interface EMIComputed {
+  monthlyAmount: number;
+  interestRate: number; // annual %
+  numberOfEMIs: number;
+  totalPayable: number;
+  totalInterest: number;
+  endDate: string; // YYYY-MM-DD
+}
+
+/** Standard reducing-balance monthly EMI formula. */
+export function computeMonthlyEMI(
+  principal: number,
+  annualRatePct: number,
+  tenureMonths: number,
+): number {
+  if (principal <= 0 || tenureMonths <= 0) return 0;
+  if (annualRatePct <= 0) return principal / tenureMonths;
+  const r = annualRatePct / 100 / 12;
+  const emi = (principal * r * Math.pow(1 + r, tenureMonths)) / (Math.pow(1 + r, tenureMonths) - 1);
+  return Math.round(emi * 100) / 100;
+}
+
+/**
+ * Solve for the annual interest rate given principal, monthly EMI and tenure.
+ * Uses bisection on the amortization equation. Returns annual %.
+ */
+export function solveInterestRate(
+  principal: number,
+  monthlyAmount: number,
+  tenureMonths: number,
+): number {
+  if (principal <= 0 || tenureMonths <= 0 || monthlyAmount <= 0) return 0;
+  const flat = (monthlyAmount * tenureMonths) / principal;
+  if (flat <= 1) return 0; // no interest / loss-making
+  // If EMI == principal/tenure exactly, rate is 0.
+  if (Math.abs(monthlyAmount - principal / tenureMonths) < 1e-6) return 0;
+
+  // Bisection between 0% and 1000% annual (extremely wide bracket).
+  let lo = 0;
+  let hi = 1000;
+  const target = monthlyAmount;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2;
+    const computed = computeMonthlyEMI(principal, mid, tenureMonths);
+    if (computed < target) lo = mid;
+    else hi = mid;
+  }
+  return Math.round(((lo + hi) / 2) * 100) / 100;
+}
+
+/** Add N months to a YYYY-MM-DD date, returning YYYY-MM-DD. */
+export function addMonths(dateStr: string, months: number): string {
+  const d = new Date(dateStr + "T00:00:00");
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().split("T")[0] ?? dateStr;
+}
+
+/** Number of months between two YYYY-MM-DD dates (inclusive count). */
+export function monthsBetween(start: string, end: string): number {
+  const s = new Date(start + "T00:00:00");
+  const e = new Date(end + "T00:00:00");
+  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1;
+}
+
+/** Whole months elapsed since start, relative to a reference date. */
+export function monthsElapsed(start: string, ref: Date): number {
+  const s = new Date(start + "T00:00:00");
+  const m = (ref.getFullYear() - s.getFullYear()) * 12 + (ref.getMonth() - s.getMonth());
+  return Math.max(0, m);
+}
+
+/**
+ * Compute everything from a set of inputs, applying auto-calc rules:
+ *  - If monthlyAmount is missing/0 → derive from principal + rate + tenure.
+ *  - If interestRate is 0 but monthlyAmount is set and implies interest → derive rate.
+ *  - endDate always derived from startDate + numberOfEMIs.
+ */
+export function computeEMI(input: EMIInput): EMIComputed {
+  const principal = Math.max(0, input.principal || 0);
+  const tenure = Math.max(0, Math.round(input.numberOfEMIs || 0));
+
+  let monthly = input.monthlyAmount ?? 0;
+  let rate = input.interestRate ?? 0;
+
+  if (monthly > 0 && rate === 0 && principal > 0 && tenure > 0) {
+    // User gave EMI + tenure but no rate → derive implied rate.
+    rate = solveInterestRate(principal, monthly, tenure);
+  } else if ((monthly <= 0 || monthly === undefined) && principal > 0 && tenure > 0) {
+    // User gave principal + rate + tenure → compute EMI.
+    monthly = computeMonthlyEMI(principal, rate, tenure);
+  } else if (monthly <= 0 && tenure > 0) {
+    monthly = principal / tenure;
+  }
+
+  const totalPayable = monthly * tenure;
+  const totalInterest = Math.max(0, totalPayable - principal);
+  const endDate = addMonths(input.startDate, tenure);
+
+  return {
+    monthlyAmount: Math.round(monthly * 100) / 100,
+    interestRate: rate,
+    numberOfEMIs: tenure,
+    totalPayable: Math.round(totalPayable * 100) / 100,
+    totalInterest: Math.round(totalInterest * 100) / 100,
+    endDate,
+  };
+}
+
+export interface EMILifetimeStats {
+  totalMonths: number;
+  elapsedMonths: number;
+  remainingMonths: number;
+  paidAmount: number; // principal+interest paid so far
+  remainingAmount: number; // future obligations
+  interestPaid: number; // interest portion of paid amount
+  principalPaid: number; // principal portion of paid amount
+  remainingInterest: number; // interest still to be paid
+  remainingPrincipal: number; // principal still to be paid
+  progressPct: number; // 0-100
+  isActive: boolean; // within start→end window today
+  endDate: string;
+  totalInterest: number;
+  totalPayable: number;
+}
+
+/**
+ * Per-EMI amortization-aware stats.
+ * Uses reducing-balance interest: each month interest = outstanding principal × monthly rate.
+ */
+export function computeEMIStats(emi: EMI, ref: Date = new Date()): EMILifetimeStats {
+  const totalMonths = monthsBetween(emi.startDate, emi.endDate);
+  const elapsed = Math.min(monthsElapsed(emi.startDate, ref), totalMonths);
+  const remainingMonths = Math.max(0, totalMonths - elapsed);
+
+  const monthly = emi.monthlyAmount;
+  const principal = emi.totalAmount;
+  const monthlyRate = emi.interestRate / 100 / 12;
+
+  let outstanding = principal;
+  let interestPaid = 0;
+  let principalPaid = 0;
+
+  for (let i = 0; i < elapsed; i++) {
+    const interest = outstanding * monthlyRate;
+    const principalPart = Math.max(0, monthly - interest);
+    interestPaid += interest;
+    principalPaid += principalPart;
+    outstanding = Math.max(0, outstanding - principalPart);
+  }
+
+  const paidAmount = elapsed * monthly;
+  const totalPayable = totalMonths * monthly;
+  const totalInterest = Math.max(0, totalPayable - principal);
+  const remainingAmount = Math.max(0, totalPayable - paidAmount);
+  const remainingInterest = Math.max(0, totalInterest - interestPaid);
+  const remainingPrincipal = Math.max(0, principal - principalPaid);
+  const progressPct = totalPayable > 0 ? (paidAmount / totalPayable) * 100 : 0;
+
+  const start = new Date(emi.startDate + "T00:00:00");
+  const end = new Date(emi.endDate + "T00:00:00");
+  const isActive = ref >= start && ref <= end;
+
+  return {
+    totalMonths,
+    elapsedMonths: elapsed,
+    remainingMonths,
+    paidAmount: Math.round(paidAmount * 100) / 100,
+    remainingAmount: Math.round(remainingAmount * 100) / 100,
+    interestPaid: Math.round(interestPaid * 100) / 100,
+    principalPaid: Math.round(principalPaid * 100) / 100,
+    remainingInterest: Math.round(remainingInterest * 100) / 100,
+    remainingPrincipal: Math.round(remainingPrincipal * 100) / 100,
+    progressPct,
+    isActive,
+    endDate: emi.endDate,
+    totalInterest: Math.round(totalInterest * 100) / 100,
+    totalPayable: Math.round(totalPayable * 100) / 100,
+  };
+}
+
+export interface EMIPortfolioStats {
+  monthlyEMITotal: number; // active EMIs this month
+  activeCount: number;
+  totalPayable: number; // across all EMIs
+  totalInterest: number; // across all EMIs
+  totalPaid: number;
+  totalRemaining: number;
+  interestPaid: number;
+  principalPaid: number;
+  remainingInterest: number;
+  remainingPrincipal: number;
+  avgInterestRate: number; // weighted by principal
+  totalPrincipal: number;
+}
+
+export function computeEMIPortfolio(emis: EMI[], ref: Date = new Date()): EMIPortfolioStats {
+  let monthlyEMITotal = 0;
+  let activeCount = 0;
+  let totalPayable = 0;
+  let totalInterest = 0;
+  let totalPaid = 0;
+  let totalRemaining = 0;
+  let interestPaid = 0;
+  let principalPaid = 0;
+  let remainingInterest = 0;
+  let remainingPrincipal = 0;
+  let totalPrincipal = 0;
+
+  emis.forEach((e) => {
+    const s = computeEMIStats(e, ref);
+    if (s.isActive) {
+      monthlyEMITotal += e.monthlyAmount;
+      activeCount++;
+    }
+    totalPayable += s.totalPayable;
+    totalInterest += s.totalInterest;
+    totalPaid += s.paidAmount;
+    totalRemaining += s.remainingAmount;
+    interestPaid += s.interestPaid;
+    principalPaid += s.principalPaid;
+    remainingInterest += s.remainingInterest;
+    remainingPrincipal += s.remainingPrincipal;
+    totalPrincipal += e.totalAmount;
+  });
+
+  const avgInterestRate =
+    totalPrincipal > 0
+      ? emis.reduce((sum, e) => sum + e.interestRate * e.totalAmount, 0) / totalPrincipal
+      : 0;
+
+  return {
+    monthlyEMITotal,
+    activeCount,
+    totalPayable: Math.round(totalPayable * 100) / 100,
+    totalInterest: Math.round(totalInterest * 100) / 100,
+    totalPaid: Math.round(totalPaid * 100) / 100,
+    totalRemaining: Math.round(totalRemaining * 100) / 100,
+    interestPaid: Math.round(interestPaid * 100) / 100,
+    principalPaid: Math.round(principalPaid * 100) / 100,
+    remainingInterest: Math.round(remainingInterest * 100) / 100,
+    remainingPrincipal: Math.round(remainingPrincipal * 100) / 100,
+    avgInterestRate: Math.round(avgInterestRate * 100) / 100,
+    totalPrincipal: Math.round(totalPrincipal * 100) / 100,
+  };
+}

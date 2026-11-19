@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useApp, type EMI } from "@/lib/store";
-import { Plus, CreditCard, Edit2, Trash2, Calendar, Percent } from "lucide-react";
+import { Plus, CreditCard, Edit2, Trash2, Calendar, Percent, Sparkles, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,15 +12,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
 import { EmiKpiCards } from "@/components/EmiKpiCards";
+import {
+  computeEMI,
+  computeEMIStats,
+  computeEMIPortfolio,
+  monthsBetween,
+  monthsElapsed,
+  type EMIInput,
+} from "@/lib/emi-finance";
 
 const EMI_COLORS = [
   "#14b8a6",
@@ -35,18 +36,6 @@ const EMI_COLORS = [
   "#3b82f6",
 ];
 
-function monthsBetween(start: string, end: string): number {
-  const s = new Date(start + "T00:00:00");
-  const e = new Date(end + "T00:00:00");
-  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1;
-}
-
-function monthsElapsed(start: string, ref: Date): number {
-  const s = new Date(start + "T00:00:00");
-  const m = (ref.getFullYear() - s.getFullYear()) * 12 + (ref.getMonth() - s.getMonth());
-  return Math.max(0, m);
-}
-
 export function EMIPage() {
   const { emis, addEMI, updateEMI, deleteEMI, transactions, formatAmount, currency } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -55,44 +44,8 @@ export function EMIPage() {
   const now = new Date();
   const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
-  // Monthly EMI obligation (sum of active EMIs for current month)
-  const monthlyEMITotal = useMemo(() => {
-    return emis.reduce((sum, e) => {
-      const start = new Date(e.startDate + "T00:00:00");
-      const end = new Date(e.endDate + "T00:00:00");
-      if (now >= start && now <= end) return sum + e.monthlyAmount;
-      return sum;
-    }, 0);
-  }, [emis, now]);
+  const portfolio = useMemo(() => computeEMIPortfolio(emis, now), [emis, now]);
 
-  // Total paid so far across all EMIs
-  const totalPaid = useMemo(
-    () =>
-      emis.reduce((sum, e) => {
-        const elapsed = Math.min(
-          monthsElapsed(e.startDate, now),
-          monthsBetween(e.startDate, e.endDate),
-        );
-        return sum + elapsed * e.monthlyAmount;
-      }, 0),
-    [emis, now],
-  );
-
-  // Total remaining to pay
-  const totalRemaining = useMemo(
-    () =>
-      emis.reduce((sum, e) => {
-        const total = monthsBetween(e.startDate, e.endDate) * e.monthlyAmount;
-        const elapsed = Math.min(
-          monthsElapsed(e.startDate, now),
-          monthsBetween(e.startDate, e.endDate),
-        );
-        return sum + (total - elapsed * e.monthlyAmount);
-      }, 0),
-    [emis, now],
-  );
-
-  // Income this month (received income in current mode)
   const incomeThisMonth = useMemo(() => {
     return transactions
       .filter(
@@ -104,7 +57,7 @@ export function EMIPage() {
       .reduce((s, t) => s + t.amount, 0);
   }, [transactions, currentMonthKey]);
 
-  const remainingAfterEMI = incomeThisMonth - monthlyEMITotal;
+  const remainingAfterEMI = incomeThisMonth - portfolio.monthlyEMITotal;
 
   // Per-month breakdown for last 6 months
   const monthlyBreakdown = useMemo(() => {
@@ -158,8 +111,8 @@ export function EMIPage() {
             EMI Tracker
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Track recurring EMIs with interest, tenure, paid vs owed, and the impact on your monthly
-            salary.
+            Auto-calculates interest %, EMI count, end date, and amortization-based stats (interest
+            paid, principal repaid, remaining).
           </p>
         </div>
         <Button
@@ -174,10 +127,7 @@ export function EMIPage() {
       {/* KPI Cards */}
       <EmiKpiCards
         now={now}
-        monthlyEMITotal={monthlyEMITotal}
-        emisCount={emis.length}
-        totalPaid={totalPaid}
-        totalRemaining={totalRemaining}
+        portfolio={portfolio}
         remainingAfterEMI={remainingAfterEMI}
         incomeThisMonth={incomeThisMonth}
         formatAmount={formatAmount}
@@ -266,7 +216,7 @@ export function EMIPage() {
             </div>
             <p className="text-sm font-medium text-foreground">No EMIs tracked yet</p>
             <p className="text-xs text-muted-foreground mt-1 mb-4">
-              Add a recurring EMI to track tenure, interest, and its impact on your salary.
+              Add a recurring EMI — interest %, EMI count and end date are auto-calculated.
             </p>
             <Button onClick={openAdd} className="bg-teal-600 hover:bg-teal-700 text-white text-xs">
               <Plus className="w-3.5 h-3.5 mr-1" />
@@ -276,12 +226,7 @@ export function EMIPage() {
         ) : (
           <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
             {emis.map((e) => {
-              const totalMonths = monthsBetween(e.startDate, e.endDate);
-              const elapsed = Math.min(monthsElapsed(e.startDate, now), totalMonths);
-              const paid = elapsed * e.monthlyAmount;
-              const totalPayable = totalMonths * e.monthlyAmount;
-              const remaining = totalPayable - paid;
-              const pct = totalPayable > 0 ? (paid / totalPayable) * 100 : 0;
+              const stats = computeEMIStats(e, now);
               return (
                 <div
                   key={e.id}
@@ -340,14 +285,32 @@ export function EMIPage() {
                       <p className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
                         Tenure
                       </p>
-                      <p className="text-sm font-bold text-foreground">{totalMonths} months</p>
+                      <p className="text-sm font-bold text-foreground">
+                        {stats.totalMonths} months
+                      </p>
                     </div>
                     <div>
                       <p className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
                         Total Payable
                       </p>
                       <p className="text-sm font-bold text-foreground">
-                        {formatAmount(totalPayable)}
+                        {formatAmount(stats.totalPayable)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
+                        Principal
+                      </p>
+                      <p className="text-sm font-bold text-foreground">
+                        {formatAmount(e.totalAmount)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground uppercase tracking-wider text-[10px] font-semibold">
+                        Total Interest
+                      </p>
+                      <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                        {formatAmount(stats.totalInterest)}
                       </p>
                     </div>
                   </div>
@@ -362,29 +325,43 @@ export function EMIPage() {
                   <div>
                     <div className="flex items-center justify-between text-xs mb-1">
                       <span className="text-muted-foreground">
-                        Paid {elapsed}/{totalMonths} months
+                        Paid {stats.elapsedMonths}/{stats.totalMonths} months
                       </span>
-                      <span className="font-semibold text-foreground">{pct.toFixed(1)}%</span>
+                      <span className="font-semibold text-foreground">
+                        {stats.progressPct.toFixed(1)}%
+                      </span>
                     </div>
                     <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full bg-teal-500 transition-all duration-500"
-                        style={{ width: `${Math.min(pct, 100)}%` }}
+                        style={{ width: `${Math.min(stats.progressPct, 100)}%` }}
                       />
                     </div>
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-border grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <span className="text-muted-foreground">Paid: </span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                        {formatAmount(paid)}
+                      <span className="text-muted-foreground">Interest paid: </span>
+                      <span className="font-semibold text-amber-600 dark:text-amber-400">
+                        {formatAmount(stats.interestPaid)}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-muted-foreground">Owed: </span>
+                      <span className="text-muted-foreground">Principal paid: </span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        {formatAmount(stats.principalPaid)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Owed (interest): </span>
                       <span className="font-semibold text-rose-600 dark:text-rose-400">
-                        {formatAmount(remaining)}
+                        {formatAmount(stats.remainingInterest)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-muted-foreground">Owed (principal): </span>
+                      <span className="font-semibold text-rose-600 dark:text-rose-400">
+                        {formatAmount(stats.remainingPrincipal)}
                       </span>
                     </div>
                   </div>
@@ -414,11 +391,11 @@ function EMIDialog({
 }) {
   const { addEMI, updateEMI, currency } = useApp();
   const [name, setName] = useState("");
-  const [totalAmount, setTotalAmount] = useState("");
+  const [totalAmount, setTotalAmount] = useState(""); // principal
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const [interestRate, setInterestRate] = useState("");
+  const [numberOfEMIs, setNumberOfEMIs] = useState(""); // tenure months
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]!);
-  const [endDate, setEndDate] = useState("");
   const [note, setNote] = useState("");
   const [color, setColor] = useState(EMI_COLORS[0]!);
 
@@ -429,22 +406,40 @@ function EMIDialog({
         setTotalAmount(String(editing.totalAmount));
         setMonthlyAmount(String(editing.monthlyAmount));
         setInterestRate(String(editing.interestRate));
+        setNumberOfEMIs(String(monthsBetween(editing.startDate, editing.endDate)));
         setStartDate(editing.startDate);
-        setEndDate(editing.endDate);
         setNote(editing.note ?? "");
         setColor(editing.color);
       } else {
         setName("");
         setTotalAmount("");
         setMonthlyAmount("");
-        setInterestRate("0");
+        setInterestRate("");
+        setNumberOfEMIs("");
         setStartDate(new Date().toISOString().split("T")[0]!);
-        setEndDate("");
         setNote("");
         setColor(EMI_COLORS[0]!);
       }
     }
   }, [open, editing]);
+
+  // Live auto-calculation preview
+  const preview = useMemo(() => {
+    const principal = parseFloat(totalAmount) || 0;
+    const tenure = parseInt(numberOfEMIs) || 0;
+    const monthly = parseFloat(monthlyAmount) || 0;
+    const rate = parseFloat(interestRate) || 0;
+    if (principal <= 0 || tenure <= 0) return null;
+
+    const input: EMIInput = {
+      principal,
+      monthlyAmount: monthly,
+      interestRate: rate,
+      numberOfEMIs: tenure,
+      startDate,
+    };
+    return computeEMI(input);
+  }, [totalAmount, monthlyAmount, interestRate, numberOfEMIs, startDate]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -452,24 +447,36 @@ function EMIDialog({
       toast.error("EMI name is required");
       return;
     }
-    const total = parseFloat(totalAmount) || 0;
-    const monthly = parseFloat(monthlyAmount) || 0;
-    const rate = parseFloat(interestRate) || 0;
-    if (monthly <= 0) {
-      toast.error("Monthly amount must be greater than 0");
+    const principal = parseFloat(totalAmount) || 0;
+    const tenure = parseInt(numberOfEMIs) || 0;
+    if (principal <= 0) {
+      toast.error("Principal amount must be greater than 0");
       return;
     }
-    if (!endDate) {
-      toast.error("End date is required");
+    if (tenure <= 0) {
+      toast.error("Number of EMIs must be greater than 0");
       return;
     }
+    if (!startDate) {
+      toast.error("Start date is required");
+      return;
+    }
+
+    const computed = computeEMI({
+      principal,
+      monthlyAmount: parseFloat(monthlyAmount) || 0,
+      interestRate: parseFloat(interestRate) || 0,
+      numberOfEMIs: tenure,
+      startDate,
+    });
+
     const payload = {
       name: name.trim(),
-      totalAmount: total,
-      monthlyAmount: monthly,
-      interestRate: rate,
+      totalAmount: principal,
+      monthlyAmount: computed.monthlyAmount,
+      interestRate: computed.interestRate,
       startDate,
-      endDate,
+      endDate: computed.endDate,
       note: note.trim() || undefined,
       color,
     };
@@ -485,11 +492,16 @@ function EMIDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] p-6 max-h-[92vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[520px] p-6 max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold">
+          <DialogTitle className="text-lg font-bold flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-teal-600" />
             {editing ? "Edit EMI" : "Add EMI"}
           </DialogTitle>
+          <p className="text-xs text-muted-foreground font-normal">
+            Enter principal + interest % + number of EMIs — the monthly EMI and end date are
+            auto-calculated. Or enter monthly EMI instead to derive the interest rate.
+          </p>
         </DialogHeader>
         <form onSubmit={handleSave} className="space-y-4 py-2">
           <div className="space-y-1.5">
@@ -503,57 +515,105 @@ function EMIDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Monthly EMI ({currency.symbol}) *</Label>
-              <Input
-                type="number"
-                step="any"
-                placeholder="0.00"
-                value={monthlyAmount}
-                onChange={(e) => setMonthlyAmount(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Total Amount ({currency.symbol})</Label>
+              <Label className="text-xs font-semibold">Principal ({currency.symbol}) *</Label>
               <Input
                 type="number"
                 step="any"
                 placeholder="0.00"
                 value={totalAmount}
                 onChange={(e) => setTotalAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Number of EMIs *</Label>
+              <Input
+                type="number"
+                step="1"
+                placeholder="e.g. 240"
+                value={numberOfEMIs}
+                onChange={(e) => setNumberOfEMIs(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Interest Rate (% annual)</Label>
+              <Input
+                type="number"
+                step="any"
+                placeholder="0 (leave blank to auto-derive)"
+                value={interestRate}
+                onChange={(e) => setInterestRate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">
+                Monthly EMI ({currency.symbol}) — optional
+              </Label>
+              <Input
+                type="number"
+                step="any"
+                placeholder="auto-calculated"
+                value={monthlyAmount}
+                onChange={(e) => setMonthlyAmount(e.target.value)}
               />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Interest Rate (% annual)</Label>
+            <Label className="text-xs font-semibold">Start Date *</Label>
             <Input
-              type="number"
-              step="any"
-              placeholder="0"
-              value={interestRate}
-              onChange={(e) => setInterestRate(e.target.value)}
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              required
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Start Date *</Label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-              />
+
+          {/* Live preview of auto-calculation */}
+          {preview && (
+            <div className="rounded-xl border border-teal-200 dark:border-teal-900 bg-teal-50/60 dark:bg-teal-950/30 p-3.5 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300">
+                <Info className="w-3.5 h-3.5" />
+                Auto-calculated
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Monthly EMI</span>
+                  <span className="font-bold text-foreground">
+                    {currency.symbol}
+                    {preview.monthlyAmount.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Interest rate</span>
+                  <span className="font-bold text-foreground">{preview.interestRate}%</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total payable</span>
+                  <span className="font-bold text-foreground">
+                    {currency.symbol}
+                    {preview.totalPayable.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total interest</span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400">
+                    {currency.symbol}
+                    {preview.totalInterest.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex justify-between col-span-2">
+                  <span className="text-muted-foreground">
+                    End date ({preview.numberOfEMIs} EMIs)
+                  </span>
+                  <span className="font-bold text-foreground">{preview.endDate}</span>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">End Date *</Label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
+          )}
+
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Note (optional)</Label>
             <Textarea
