@@ -259,8 +259,99 @@ export function ContributionDialog({
   );
 }
 
+export function ReturnDialog({
+  investment,
+  onClose,
+}: {
+  investment: Investment | null;
+  onClose: () => void;
+}) {
+  const { addReturn, currency } = useApp();
+  const [returnAmount, setReturnAmount] = useState("");
+  const [returnDate, setReturnDate] = useState(new Date().toISOString().split("T")[0]!);
+  const [returnNote, setReturnNote] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!investment) return;
+    const amt = parseFloat(returnAmount);
+    if (isNaN(amt) || amt <= 0) {
+      toast.error("Enter a valid amount");
+      return;
+    }
+    addReturn(investment.id, {
+      amount: amt,
+      date: returnDate,
+      note: returnNote.trim() || undefined,
+    });
+    toast.success("Return / withdrawal recorded");
+    setReturnAmount("");
+    setReturnNote("");
+    setReturnDate(new Date().toISOString().split("T")[0]!);
+    onClose();
+  };
+
+  return (
+    <Dialog open={!!investment} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[420px] p-6">
+        <DialogHeader>
+          <DialogTitle className="text-lg font-bold flex items-center gap-2">
+            Record Return / Withdrawal — {investment?.name}
+          </DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Amount ({currency.symbol}) *</Label>
+            <Input
+              type="number"
+              step="any"
+              placeholder="0.00"
+              value={returnAmount}
+              onChange={(e) => setReturnAmount(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Date</Label>
+            <Input
+              type="date"
+              value={returnDate}
+              onChange={(e) => setReturnDate(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold">Note (optional)</Label>
+            <Textarea
+              rows={2}
+              placeholder="e.g. Partial exit, dividend payout, redemption..."
+              value={returnNote}
+              onChange={(e) => setReturnNote(e.target.value)}
+              className="resize-none text-xs"
+            />
+          </div>
+          <DialogFooter className="pt-3">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              Record Return
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function totalInvested(inv: Investment): number {
   return inv.initialValue + inv.contributions.reduce((s, c) => s + c.amount, 0);
+}
+export function totalReturns(inv: Investment): number {
+  return (inv.returns ?? []).reduce((s, r) => s + r.amount, 0);
+}
+export function recoveredPct(inv: Investment): number {
+  const t = totalInvested(inv);
+  return t > 0 ? (totalReturns(inv) / t) * 100 : 0;
 }
 export function gain(inv: Investment): number {
   return inv.currentValue - totalInvested(inv);

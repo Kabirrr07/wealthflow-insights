@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { RecentByCategory } from "@/components/RecentByCategory";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -178,6 +179,23 @@ export function DashboardPage() {
     categories.forEach((c) => map.set(c.name, c.color));
     return map;
   }, [categories]);
+
+  // Recent transactions grouped by category (category is the main heading,
+  // tags / counterparty / notes sit underneath each entry)
+  const recentByCategory = useMemo(() => {
+    const list = recentTransactions;
+    const groups = new Map<string, typeof list>();
+    list.forEach((t) => {
+      const arr = groups.get(t.category) ?? [];
+      arr.push(t);
+      groups.set(t.category, arr);
+    });
+    return Array.from(groups.entries()).sort((a, b) => {
+      const sumA = a[1].reduce((s, t) => s + t.amount, 0);
+      const sumB = b[1].reduce((s, t) => s + t.amount, 0);
+      return sumB - sumA;
+    });
+  }, [recentTransactions]);
 
   return (
     <div className="space-y-6">
@@ -573,107 +591,17 @@ export function DashboardPage() {
               </Button>
             </div>
           ) : (
-            <div className="divide-y divide-border">
-              {recentTransactions.map((tx) => {
-                const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
-                return (
-                  <div
-                    key={tx.id}
-                    className="p-4 sm:p-5 flex items-center justify-between hover:bg-muted/40 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-white shadow-xs"
-                        style={{ backgroundColor: catColor }}
-                      >
-                        {tx.title.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-foreground truncate max-w-[160px] sm:max-w-none">
-                            {tx.title}
-                          </h4>
-                          {tx.isSettled && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                              Settled
-                            </span>
-                          )}
-                          {tx.tags && tx.tags.length > 0 && (
-                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground hidden sm:inline">
-                              #{tx.tags[0]}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                          <span className="font-medium text-foreground/80">{tx.category}</span>
-                          <span>•</span>
-                          <span>{tx.date}</span>
-                          {tx.counterparty && (
-                            <>
-                              <span className="hidden sm:inline">•</span>
-                              <span className="font-medium text-foreground/80 truncate max-w-[100px] sm:max-w-[140px] hidden sm:inline">
-                                {tx.counterparty}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                      <div className="text-right">
-                        <p
-                          className={`text-sm sm:text-base font-bold ${
-                            tx.flowType === "received"
-                              ? isIncome
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
-                              : "text-blue-600 dark:text-blue-400"
-                          }`}
-                        >
-                          {tx.flowType === "received" ? "+" : "-"}
-                          {formatAmount(tx.amount)}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider hidden sm:block">
-                          {tx.flowType === "received"
-                            ? isIncome
-                              ? "Received"
-                              : "Borrowed"
-                            : isIncome
-                              ? "Given"
-                              : "Lent"}
-                        </p>
-                      </div>
-
-                      {mode === "debt" && (
-                        <button
-                          onClick={() => settleDebt(tx.id, !tx.isSettled)}
-                          className={`hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors ${
-                            tx.isSettled
-                              ? "border-border text-muted-foreground hover:bg-muted"
-                              : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                          }`}
-                        >
-                          {tx.isSettled ? "Reopen" : "Settle"}
-                        </button>
-                      )}
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setEditingTransaction(tx);
-                          setIsAddModalOpen(true);
-                        }}
-                        className="text-xs text-muted-foreground hover:text-foreground h-8 px-2 sm:px-2.5"
-                      >
-                        Edit
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <RecentByCategory
+              transactions={recentTransactions}
+              mode={mode}
+              formatAmount={formatAmount}
+              categoryColorMap={categoryColorMap}
+              onEdit={(tx) => {
+                setEditingTransaction(tx);
+                setIsAddModalOpen(true);
+              }}
+              onSettleDebt={settleDebt}
+            />
           )}
         </div>
       </div>

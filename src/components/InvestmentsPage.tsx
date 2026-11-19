@@ -9,10 +9,12 @@ import {
   Edit2,
   Trash2,
   ArrowDownLeft,
+  ArrowUpRight,
   Coins,
   Percent,
   Calendar,
   History,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,8 +22,11 @@ import { toast } from "sonner";
 import {
   InvestmentFormDialog,
   ContributionDialog,
+  ReturnDialog,
   INV_COLORS,
   totalInvested,
+  totalReturns,
+  recoveredPct,
   gain,
   gainPct,
 } from "./InvestmentDialogs";
@@ -32,6 +37,7 @@ export function InvestmentsPage() {
     updateInvestment,
     deleteInvestment,
     deleteContribution,
+    deleteReturn,
     formatAmount,
     currency,
   } = useApp();
@@ -39,6 +45,7 @@ export function InvestmentsPage() {
   const [isInvModalOpen, setIsInvModalOpen] = useState(false);
   const [editingInv, setEditingInv] = useState<Investment | null>(null);
   const [contribFor, setContribFor] = useState<Investment | null>(null);
+  const [returnFor, setReturnFor] = useState<Investment | null>(null);
   const [detailInv, setDetailInv] = useState<Investment | null>(null);
 
   const totalPortfolioValue = useMemo(
@@ -49,6 +56,12 @@ export function InvestmentsPage() {
     () => investments.reduce((s, i) => s + totalInvested(i), 0),
     [investments],
   );
+  const totalReturnsAll = useMemo(
+    () => investments.reduce((s, i) => s + totalReturns(i), 0),
+    [investments],
+  );
+  const totalRecoveredPct =
+    totalInvestedAll > 0 ? (totalReturnsAll / totalInvestedAll) * 100 : 0;
   const totalGain = totalPortfolioValue - totalInvestedAll;
   const totalGainPct = totalInvestedAll > 0 ? (totalGain / totalInvestedAll) * 100 : 0;
   const bestPerformer = useMemo(() => {
@@ -237,15 +250,17 @@ export function InvestmentsPage() {
         <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Asset Classes
+              Recovered / Returned
             </span>
             <p className="text-xl font-extrabold text-foreground">
-              {new Set(investments.map((i) => i.type)).size}
+              {formatAmount(totalReturnsAll)}
             </p>
-            <span className="text-[11px] text-muted-foreground block">Diversified types</span>
+            <span className="text-[11px] text-muted-foreground block">
+              {totalRecoveredPct.toFixed(1)}% of capital recovered
+            </span>
           </div>
-          <div className="p-3 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 shrink-0">
-            <Coins className="w-5 h-5" />
+          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <RotateCcw className="w-5 h-5" />
           </div>
         </div>
       </div>
@@ -360,20 +375,50 @@ export function InvestmentsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-border flex items-center gap-2">
+                  {/* Recovered / returned capital */}
+                  {(() => {
+                    const recovered = totalReturns(inv);
+                    const recPct = recoveredPct(inv);
+                    return (
+                      <div className="mt-3">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-muted-foreground">Recovered</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                            {formatAmount(recovered)} ({recPct.toFixed(1)}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                            style={{ width: `${Math.min(recPct, 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="mt-4 pt-3 border-t border-border grid grid-cols-3 gap-2">
                     <Button
                       size="sm"
                       onClick={() => setContribFor(inv)}
-                      className="flex-1 bg-violet-600 hover:bg-violet-700 text-white text-xs h-8"
+                      className="bg-violet-600 hover:bg-violet-700 text-white text-xs h-8"
                     >
                       <ArrowDownLeft className="w-3.5 h-3.5 mr-1" />
-                      Add Money
+                      Add
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => setReturnFor(inv)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8"
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5 mr-1" />
+                      Return
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setDetailInv(inv)}
-                      className="flex-1 text-xs h-8"
+                      className="text-xs h-8"
                     >
                       <History className="w-3.5 h-3.5 mr-1" />
                       Details
@@ -393,6 +438,7 @@ export function InvestmentsPage() {
         count={investments.length}
       />
       <ContributionDialog investment={contribFor} onClose={() => setContribFor(null)} />
+      <ReturnDialog investment={returnFor} onClose={() => setReturnFor(null)} />
 
       {/* Details Dialog */}
       <Dialog open={!!detailInv} onOpenChange={(o) => !o && setDetailInv(null)}>
@@ -442,17 +488,10 @@ export function InvestmentsPage() {
                 </div>
                 <div className="rounded-lg border border-border p-3">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Return
+                    Recovered
                   </p>
-                  <p
-                    className={`text-sm font-bold ${
-                      gainPct(detailInv) >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {gainPct(detailInv) >= 0 ? "+" : ""}
-                    {gainPct(detailInv).toFixed(2)}%
+                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                    {formatAmount(totalReturns(detailInv))}
                   </p>
                 </div>
               </div>
@@ -504,16 +543,79 @@ export function InvestmentsPage() {
                 )}
               </div>
 
-              <Button
-                onClick={() => {
-                  setContribFor(detailInv);
-                  setDetailInv(null);
-                }}
-                className="w-full bg-violet-600 hover:bg-violet-700 text-white"
-              >
-                <ArrowDownLeft className="w-4 h-4 mr-2" />
-                Add Money
-              </Button>
+              {/* Returns / recovered history */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                    <RotateCcw className="w-3.5 h-3.5 text-emerald-600" />
+                    Returns / Recovered
+                  </h4>
+                  <span className="text-xs text-muted-foreground">
+                    {(detailInv.returns ?? []).length} entries
+                  </span>
+                </div>
+                {(detailInv.returns ?? []).length === 0 ? (
+                  <p className="text-xs text-muted-foreground p-3 rounded-lg bg-muted/30 text-center">
+                    No returns recorded yet. Use "Record Return" to log a withdrawal or payout.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {[...(detailInv.returns ?? [])]
+                      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+                      .map((r) => (
+                        <div
+                          key={r.id}
+                          className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0">
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                +{formatAmount(r.amount)}
+                              </p>
+                              <p className="text-[11px] text-muted-foreground truncate">
+                                {r.date}
+                                {r.note ? ` • ${r.note}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => deleteReturn(detailInv.id, r.id)}
+                            className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-muted transition-colors shrink-0"
+                            title="Delete return"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  onClick={() => {
+                    setContribFor(detailInv);
+                    setDetailInv(null);
+                  }}
+                  className="bg-violet-600 hover:bg-violet-700 text-white"
+                >
+                  <ArrowDownLeft className="w-4 h-4 mr-2" />
+                  Add Money
+                </Button>
+                <Button
+                  onClick={() => {
+                    setReturnFor(detailInv);
+                    setDetailInv(null);
+                  }}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Record Return
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>

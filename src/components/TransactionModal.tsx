@@ -99,10 +99,6 @@ export function TransactionModal() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = parseFloat(amount);
-    if (!title.trim()) {
-      toast.error("Please enter a title");
-      return;
-    }
     if (isNaN(numAmount) || numAmount <= 0) {
       toast.error("Please enter a valid amount greater than 0");
       return;
@@ -114,9 +110,21 @@ export function TransactionModal() {
       .map((t) => t.trim())
       .filter(Boolean);
 
+    // Title is optional: fall back to category name (income) or
+    // counterparty / borrower name (debt) when left blank.
+    const trimmedTitle = title.trim();
+    let resolvedTitle = trimmedTitle;
+    if (!resolvedTitle) {
+      if (currentMode === "debt" && counterparty.trim()) {
+        resolvedTitle = counterparty.trim();
+      } else {
+        resolvedTitle = catName;
+      }
+    }
+
     if (isEditing && editingTransaction) {
       updateTransaction(editingTransaction.id, {
-        title: title.trim(),
+        title: resolvedTitle,
         amount: numAmount,
         date: finalDate,
         dueDate: currentMode === "debt" && dueDate ? dueDate : undefined,
@@ -134,7 +142,7 @@ export function TransactionModal() {
     } else {
       addTransaction({
         mode: currentMode,
-        title: title.trim(),
+        title: resolvedTitle,
         amount: numAmount,
         date: finalDate,
         dueDate: currentMode === "debt" && dueDate ? dueDate : undefined,
@@ -225,19 +233,19 @@ export function TransactionModal() {
           {/* Title */}
           <div className="space-y-1.5">
             <Label htmlFor="title" className="text-xs font-semibold text-foreground">
-              Title / Description *
+              Title / Description{" "}
+              <span className="text-muted-foreground font-normal">(optional)</span>
             </Label>
             <Input
               id="title"
               placeholder={
                 currentMode === "income"
-                  ? "e.g. Senior Tech Lead Salary, Mobile App Sprint..."
-                  : "e.g. MacBook Pro M3 EMI, Loan to Rohan..."
+                  ? "e.g. Senior Tech Lead Salary, Mobile App Sprint… (leave blank to use category)"
+                  : "e.g. MacBook Pro M3 EMI, Loan to Rohan… (leave blank to use borrower)"
               }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="h-10 text-sm"
-              required
             />
           </div>
 

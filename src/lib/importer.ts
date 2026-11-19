@@ -570,6 +570,15 @@ function importFullBackup(parsed: any): ImportResult {
           createdAt: Number(c.createdAt ?? Date.now()),
         }))
       : [],
+    returns: Array.isArray(inv.returns)
+      ? inv.returns.map((r: any): InvestmentContribution => ({
+          id: String(r.id ?? `ir-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+          amount: Number(r.amount ?? 0),
+          date: String(r.date ?? new Date().toISOString().split("T")[0]),
+          note: r.note,
+          createdAt: Number(r.createdAt ?? Date.now()),
+        }))
+      : [],
   }));
 
   report.status = "SUCCESS";

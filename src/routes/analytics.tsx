@@ -71,6 +71,10 @@ function AnalyticsPage() {
   const [search, setSearch] = useState("");
   const [flowFilter, setFlowFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [sortFilter, setSortFilter] = useState<string>("amount_desc");
+  const [minAmount, setMinAmount] = useState<string>("");
+  const [maxAmount, setMaxAmount] = useState<string>("");
+  const [settlementFilter, setSettlementFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
 
   const modeTx = useMemo(() => transactions.filter((t) => t.mode === mode), [transactions, mode]);
@@ -84,11 +88,28 @@ function AnalyticsPage() {
           t.title.toLowerCase().includes(q) ||
           (t.notes && t.notes.toLowerCase().includes(q)) ||
           (t.counterparty && t.counterparty.toLowerCase().includes(q)) ||
+          (t.tags && t.tags.some((tg) => tg.toLowerCase().includes(q))) ||
           t.category.toLowerCase().includes(q),
       );
     }
     if (flowFilter !== "all") l = l.filter((t) => t.flowType === flowFilter);
     if (categoryFilter !== "all") l = l.filter((t) => t.category === categoryFilter);
+    if (settlementFilter !== "all") {
+      if (settlementFilter === "settled") l = l.filter((t) => t.isSettled);
+      if (settlementFilter === "unsettled") l = l.filter((t) => !t.isSettled);
+    }
+    const min = parseFloat(minAmount);
+    const max = parseFloat(maxAmount);
+    if (!isNaN(min)) l = l.filter((t) => t.amount >= min);
+    if (!isNaN(max)) l = l.filter((t) => t.amount <= max);
+    // sort
+    l = [...l].sort((a, b) => {
+      if (sortFilter === "amount_desc") return b.amount - a.amount;
+      if (sortFilter === "amount_asc") return a.amount - b.amount;
+      if (sortFilter === "date_desc") return new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (sortFilter === "date_asc") return new Date(a.date).getTime() - new Date(b.date).getTime();
+      return 0;
+    });
     return l;
   };
 
@@ -121,13 +142,33 @@ function AnalyticsPage() {
     }
     return applyExtra(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeTx, period, search, flowFilter, categoryFilter]);
+  }, [modeTx, period, search, flowFilter, categoryFilter, sortFilter, minAmount, maxAmount, settlementFilter]);
 
   const totalAmount = useMemo(() => filteredTx.reduce((s, t) => s + t.amount, 0), [filteredTx]);
 
+  // Highest income/debt computed PER MONTH (the best single month's total),
+  // not the single largest transaction.
   const highestTx = useMemo(() => {
     if (filteredTx.length === 0) return null;
-    return [...filteredTx].sort((a, b) => b.amount - a.amount)[0];
+    const byMonth = new Map<string, number>();
+    filteredTx.forEach((t) => {
+      const key = t.date.substring(0, 7);
+      byMonth.set(key, (byMonth.get(key) || 0) + t.amount);
+    });
+    let bestKey: string | null = null;
+    let bestVal = -Infinity;
+    byMonth.forEach((val, key) => {
+      if (val > bestVal) {
+        bestVal = val;
+        bestKey = key;
+      }
+    });
+    if (!bestKey) return null;
+    const label = new Date(bestKey + "-01T00:00:00").toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+    });
+    return { amount: bestVal, label, key: bestKey };
   }, [filteredTx]);
 
   const averageMonthly = useMemo(() => {
@@ -201,9 +242,19 @@ function AnalyticsPage() {
     setSearch("");
     setFlowFilter("all");
     setCategoryFilter("all");
+    setSortFilter("amount_desc");
+    setMinAmount("");
+    setMaxAmount("");
+    setSettlementFilter("all");
   };
   const activeFilterCount =
-    (search.trim() ? 1 : 0) + (flowFilter !== "all" ? 1 : 0) + (categoryFilter !== "all" ? 1 : 0);
+    (search.trim() ? 1 : 0) +
+    (flowFilter !== "all" ? 1 : 0) +
+    (categoryFilter !== "all" ? 1 : 0) +
+    (sortFilter !== "amount_desc" ? 1 : 0) +
+    (minAmount.trim() ? 1 : 0) +
+    (maxAmount.trim() ? 1 : 0) +
+    (settlementFilter !== "all" ? 1 : 0);
 
   return (
     <div className="space-y-6">
@@ -270,7 +321,7 @@ function AnalyticsPage() {
         </div>
 
         {showFilters && (
-          <div className="p-4 rounded-xl border border-border bg-card shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-3 animate-in fade-in-50 duration-200">
+          <div className="p-4 rounded-xl border border-border bg-card shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-in fade-in-50 duration-200">
             <div>
               <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">
                 Search
@@ -278,7 +329,7 @@ function AnalyticsPage() {
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
                 <Input
-                  placeholder="Title, client, note..."
+                  placeholder="Title, client, note, tag..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="pl-8 h-9 text-xs"
@@ -330,6 +381,61 @@ function AnalyticsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">
+                Sort Order
+              </label>
+              <Select value={sortFilter} onValueChange={setSortFilter}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="amount_desc">Amount: Highest First</SelectItem>
+                  <SelectItem value="amount_asc">Amount: Lowest First</SelectItem>
+                  <SelectItem value="date_desc">Date: Newest First</SelectItem>
+                  <SelectItem value="date_asc">Date: Oldest First</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">
+                Amount Range ({currency.symbol})
+              </label>
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  step="any"
+                  placeholder="Min"
+                  value={minAmount}
+                  onChange={(e) => setMinAmount(e.target.value)}
+                  className="h-9 text-xs"
+                />
+                <span className="text-muted-foreground text-xs">to</span>
+                <Input
+                  type="number"
+                  step="any"
+                  placeholder="Max"
+                  value={maxAmount}
+                  onChange={(e) => setMaxAmount(e.target.value)}
+                  className="h-9 text-xs"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block mb-1.5">
+                Settlement
+              </label>
+              <Select value={settlementFilter} onValueChange={setSettlementFilter}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Records</SelectItem>
+                  <SelectItem value="settled">Settled Only</SelectItem>
+                  <SelectItem value="unsettled">Unsettled Only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         )}
       </div>
@@ -372,13 +478,13 @@ function AnalyticsPage() {
         </div>
         <div className="rounded-2xl shadow-xs border p-6 bg-purple-50/80 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900/50">
           <p className="text-sm font-medium mb-1 text-purple-600 dark:text-purple-400">
-            Highest {isIncome ? "Income" : "Debt"}
+            Highest {isIncome ? "Income" : "Debt"} Month
           </p>
           <h3 className="text-2xl sm:text-3xl font-extrabold text-purple-950 dark:text-purple-100 tracking-tight">
             {highestTx ? formatAmount(highestTx.amount) : formatAmount(0)}
           </h3>
           <p className="text-xs mt-1.5 text-purple-600/80 dark:text-purple-300 truncate">
-            {highestTx ? `${highestTx.title} (${highestTx.date})` : "No data"}
+            {highestTx ? highestTx.label : "No data"}
           </p>
         </div>
       </div>

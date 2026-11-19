@@ -56,6 +56,8 @@ interface AppContextType {
     c: Omit<InvestmentContribution, "id" | "createdAt">,
   ) => void;
   deleteContribution: (investmentId: string, contributionId: string) => void;
+  addReturn: (investmentId: string, r: Omit<InvestmentContribution, "id" | "createdAt">) => void;
+  deleteReturn: (investmentId: string, returnId: string) => void;
   resetToSampleData: () => void;
   clearAllData: () => void;
   exportDataJSON: () => string;
@@ -185,6 +187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       id: "inv-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
       createdAt: Date.now(),
       contributions: [],
+      returns: [],
     };
     saveInvestments([newInv, ...investments]);
   };
@@ -211,6 +214,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
       investments.map((i) =>
         i.id === investmentId
           ? { ...i, contributions: i.contributions.filter((c) => c.id !== contributionId) }
+          : i,
+      ),
+    );
+  const addReturn = (
+    investmentId: string,
+    r: Omit<InvestmentContribution, "id" | "createdAt">,
+  ) => {
+    const newReturn: InvestmentContribution = {
+      ...r,
+      id: "ir-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
+      createdAt: Date.now(),
+    };
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId
+          ? { ...i, returns: [...(i.returns ?? []), newReturn] }
+          : i,
+      ),
+    );
+  };
+  const deleteReturn = (investmentId: string, returnId: string) =>
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId
+          ? { ...i, returns: (i.returns ?? []).filter((r) => r.id !== returnId) }
           : i,
       ),
     );
@@ -301,6 +329,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteInvestment,
         addContribution,
         deleteContribution,
+        addReturn,
+        deleteReturn,
         resetToSampleData,
         clearAllData,
         exportDataJSON,

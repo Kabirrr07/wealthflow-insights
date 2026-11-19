@@ -49,6 +49,7 @@ export interface Investment {
   initialValue: number;
   currentValue: number;
   contributions: InvestmentContribution[];
+  returns?: InvestmentContribution[];
   color: string;
   createdAt: number;
 }
