@@ -81,18 +81,26 @@ export function addMonths(dateStr: string, months: number): string {
   return d.toISOString().split("T")[0] ?? dateStr;
 }
 
-/** Number of months between two YYYY-MM-DD dates (inclusive count). */
+/** Number of months between two YYYY-MM-DD dates (tenure — inverse of addMonths). */
 export function monthsBetween(start: string, end: string): number {
   const s = new Date(start + "T00:00:00");
   const e = new Date(end + "T00:00:00");
-  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()) + 1;
+  return (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
 }
 
-/** Whole months elapsed since start, relative to a reference date. */
+/**
+ * Whole months elapsed since start, relative to a reference date.
+ * Considers all past installment dates as paid: if the installment due-day
+ * has already passed in the current month, that month is counted too.
+ */
 export function monthsElapsed(start: string, ref: Date): number {
   const s = new Date(start + "T00:00:00");
-  const m = (ref.getFullYear() - s.getFullYear()) * 12 + (ref.getMonth() - s.getMonth());
-  return Math.max(0, m);
+  const monthDiff = (ref.getFullYear() - s.getFullYear()) * 12 + (ref.getMonth() - s.getMonth());
+  // If the installment due-day has already passed in the current month, count it as paid
+  if (ref.getDate() >= s.getDate()) {
+    return Math.max(0, monthDiff + 1);
+  }
+  return Math.max(0, monthDiff);
 }
 
 /**
