@@ -1,16 +1,7 @@
 import { useState, useMemo } from "react";
 import { useApp, type EMI } from "@/lib/store";
-import {
-  Plus,
-  CreditCard,
-  Edit2,
-  Trash2,
-  Calendar,
-  Percent,
-  Sparkles,
-  Info,
-  ChevronDown,
-} from "lucide-react";
+import { Plus, CreditCard, Sparkles, Info, ChevronDown } from "lucide-react";
+import { EmiCard } from "@/components/EmiCard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -269,17 +260,20 @@ export function EMIPage() {
           <>
             {openLoans.length > 0 ? (
               <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                {openLoans.map((e) => {
-                  const stats = computeEMIStats(e, now);
-                  return (
-                    <div
-                      key={e.id}
-                      className="p-5 rounded-2xl border border-border bg-card shadow-xs hover:border-border/80 transition-all"
-                    >
-                      {renderEMICard(e, stats)}
-                    </div>
-                  );
-                })}
+                {openLoans.map((e) => (
+                  <div
+                    key={e.id}
+                    className="p-5 rounded-2xl border border-border bg-card shadow-xs hover:border-border/80 transition-all"
+                  >
+                    <EmiCard
+                      emi={e}
+                      now={now}
+                      formatAmount={formatAmount}
+                      onEdit={openEdit}
+                      onDelete={handleDelete}
+                    />
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="p-6 text-center bg-card rounded-2xl border border-dashed border-border text-xs text-muted-foreground">
@@ -303,17 +297,20 @@ export function EMIPage() {
                 </button>
                 {showClosed && (
                   <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
-                    {closedLoans.map((e) => {
-                      const stats = computeEMIStats(e, now);
-                      return (
-                        <div
-                          key={e.id}
-                          className="p-5 rounded-2xl border border-border bg-muted/30 shadow-xs opacity-80 hover:opacity-100 transition-all"
-                        >
-                          {renderEMICard(e, stats)}
-                        </div>
-                      );
-                    })}
+                    {closedLoans.map((e) => (
+                      <div
+                        key={e.id}
+                        className="p-5 rounded-2xl border border-border bg-muted/30 shadow-xs opacity-80 hover:opacity-100 transition-all"
+                      >
+                        <EmiCard
+                          emi={e}
+                          now={now}
+                          formatAmount={formatAmount}
+                          onEdit={openEdit}
+                          onDelete={handleDelete}
+                        />
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
