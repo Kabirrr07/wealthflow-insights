@@ -1,297 +1,35 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { parseImport, type ImportReport } from "./importer";
 export type { ImportReport } from "./importer";
-
-export type Mode = "income" | "debt";
-
-export type TransactionType = "received" | "given";
-
-export interface Transaction {
-  id: string;
-  mode: Mode;
-  title: string;
-  amount: number;
-  date: string; // ISO string YYYY-MM-DD
-  category: string;
-  notes?: string | undefined;
-  // For debts: "given" (I lent loan to someone) or "received" (I borrowed from someone)
-  // For incomes: "received" (Direct income earned) or "given" (Income paid out / shared)
-  flowType: TransactionType;
-  counterparty?: string | undefined; // client, employer, or person/bank
-  paymentMethod?: string | undefined; // UPI, Bank Transfer, Cash, Card, Crypto
-  tags?: string[] | undefined;
-  isSettled?: boolean | undefined; // relevant for debt tracking
-  dueDate?: string | undefined; // for debts or upcoming milestone
-  createdAt: number;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  color: string;
-  mode: Mode | "both";
-  iconName?: string;
-  budgetMonthly?: number; // monthly income target or debt limit
-}
-
-export interface Person {
-  id: string;
-  name: string;
-  color: string;
-}
-
-
-export interface CurrencyConfig {
-  symbol: string;
-  code: string;
-  locale: string;
-}
-
-export const DEFAULT_CURRENCIES: CurrencyConfig[] = [
-  { symbol: "₹", code: "INR", locale: "en-IN" },
-  { symbol: "$", code: "USD", locale: "en-US" },
-  { symbol: "€", code: "EUR", locale: "de-DE" },
-  { symbol: "£", code: "GBP", locale: "en-GB" },
-  { symbol: "¥", code: "JPY", locale: "ja-JP" },
-  { symbol: "AED", code: "AED", locale: "ar-AE" },
-  { symbol: "C$", code: "CAD", locale: "en-CA" },
-  { symbol: "A$", code: "AUD", locale: "en-AU" },
-  { symbol: "CHF", code: "CHF", locale: "de-CH" },
-  { symbol: "SGD", code: "SGD", locale: "en-SG" },
-];
-
-export const PAYMENT_METHODS = [
-  "Bank Transfer",
-  "UPI / Instant",
-  "Direct Deposit",
-  "Cash",
-  "Credit Card",
-  "PayPal / Stripe",
-  "Crypto",
-];
-
-export const INITIAL_CATEGORIES: Category[] = [
-  { id: "salary", name: "Salary", color: "#10b981", mode: "income" },
-  { id: "freelance", name: "Freelance", color: "#3b82f6", mode: "income" },
-  { id: "investments", name: "Investments", color: "#8b5cf6", mode: "income" },
-  { id: "business", name: "Business", color: "#f59e0b", mode: "income" },
-  { id: "rental", name: "Rental", color: "#06b6d4", mode: "income" },
-  { id: "consulting", name: "Consulting", color: "#ec4899", mode: "income" },
-  { id: "other_income", name: "Other", color: "#6b7280", mode: "income" },
-
-  // Debt categories
-  { id: "personal_loan", name: "Personal Loan", color: "#ef4444", mode: "debt" },
-  { id: "credit_card", name: "Credit Card", color: "#f97316", mode: "debt" },
-  { id: "friends_family", name: "Friends & Family", color: "#ec4899", mode: "debt" },
-  { id: "business_debt", name: "Business Loan", color: "#6366f1", mode: "debt" },
-  { id: "mortgage", name: "Mortgage / EMI", color: "#14b8a6", mode: "debt" },
-  { id: "other_debt", name: "Other Debt", color: "#9ca3af", mode: "debt" },
-];
-
-function getDateOffset(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  const iso = d.toISOString().split("T")[0];
-  return iso ?? "2026-01-01";
-}
-
-export const INITIAL_TRANSACTIONS: Transaction[] = [
-  {
-    id: "tx-1",
-    mode: "income",
-    title: "Senior Product Tech Lead Salary",
-    amount: 145000,
-    date: getDateOffset(2),
-    category: "Salary",
-    flowType: "received",
-    counterparty: "Stripe India Inc.",
-    paymentMethod: "Direct Deposit",
-    notes: "Monthly compensation wire direct credit",
-    tags: ["Full-Time", "Fixed"],
-    createdAt: Date.now() - 2 * 86400000,
-  },
-  {
-    id: "tx-2",
-    mode: "income",
-    title: "Full-Stack Web App Consultation",
-    amount: 42000,
-    date: getDateOffset(5),
-    category: "Freelance",
-    flowType: "received",
-    counterparty: "Nordic Labs AS",
-    paymentMethod: "Bank Transfer",
-    notes: "Completed milestone 2: Dashboard and real-time telemetry",
-    tags: ["Contract", "USD Conversion"],
-    createdAt: Date.now() - 5 * 86400000,
-  },
-  {
-    id: "tx-3",
-    mode: "income",
-    title: "Quarterly Index Fund Dividend",
-    amount: 16500,
-    date: getDateOffset(11),
-    category: "Investments",
-    flowType: "received",
-    counterparty: "Vanguard Total Stock ETF",
-    paymentMethod: "Bank Transfer",
-    notes: "Quarterly dividend reinvestment",
-    tags: ["Passive"],
-    createdAt: Date.now() - 11 * 86400000,
-  },
-  {
-    id: "tx-4",
-    mode: "income",
-    title: "Apartment Rental Passive Income",
-    amount: 28000,
-    date: getDateOffset(16),
-    category: "Rental",
-    flowType: "received",
-    counterparty: "Tenant Unit 4B",
-    paymentMethod: "UPI / Instant",
-    notes: "Monthly advance rental payment received",
-    tags: ["Real Estate", "Recurring"],
-    createdAt: Date.now() - 16 * 86400000,
-  },
-  {
-    id: "tx-5",
-    mode: "income",
-    title: "Family Assistance Disbursed",
-    amount: 15000,
-    date: getDateOffset(21),
-    category: "Other",
-    flowType: "given",
-    counterparty: "Brother Education Fund",
-    paymentMethod: "UPI / Instant",
-    notes: "Family support for semester admission fees",
-    tags: ["Family", "Disbursed"],
-    createdAt: Date.now() - 21 * 86400000,
-  },
-  {
-    id: "tx-6",
-    mode: "income",
-    title: "Design System Workshop Advisory",
-    amount: 24000,
-    date: getDateOffset(25),
-    category: "Consulting",
-    flowType: "received",
-    counterparty: "Apex SaaS Tech",
-    paymentMethod: "Bank Transfer",
-    notes: "2-day virtual technical architecture intensive",
-    tags: ["Advisory"],
-    createdAt: Date.now() - 25 * 86400000,
-  },
-  // Last Month transactions for robust MoM comparison
-  {
-    id: "tx-7",
-    mode: "income",
-    title: "Monthly Salary Previous Month",
-    amount: 145000,
-    date: getDateOffset(34),
-    category: "Salary",
-    flowType: "received",
-    counterparty: "Stripe India Inc.",
-    paymentMethod: "Direct Deposit",
-    createdAt: Date.now() - 34 * 86400000,
-  },
-  {
-    id: "tx-8",
-    mode: "income",
-    title: "Mobile Application Redesign",
-    amount: 38000,
-    date: getDateOffset(40),
-    category: "Freelance",
-    flowType: "received",
-    counterparty: "HyperStudio",
-    paymentMethod: "Bank Transfer",
-    createdAt: Date.now() - 40 * 86400000,
-  },
-  {
-    id: "tx-9",
-    mode: "income",
-    title: "SaaS Affiliate & Referral Revenue",
-    amount: 12500,
-    date: getDateOffset(48),
-    category: "Business",
-    flowType: "received",
-    counterparty: "PartnerStack Revenue",
-    paymentMethod: "PayPal / Stripe",
-    createdAt: Date.now() - 48 * 86400000,
-  },
-  {
-    id: "tx-10",
-    mode: "income",
-    title: "Apartment Rental Previous Month",
-    amount: 28000,
-    date: getDateOffset(46),
-    category: "Rental",
-    flowType: "received",
-    counterparty: "Tenant Unit 4B",
-    paymentMethod: "UPI / Instant",
-    createdAt: Date.now() - 46 * 86400000,
-  },
-  // Debt records for Debt mode
-  {
-    id: "debt-1",
-    mode: "debt",
-    title: "MacBook Pro M3 Max Hardware EMI",
-    amount: 65000,
-    date: getDateOffset(8),
-    category: "Personal Loan",
-    flowType: "received", // I borrowed
-    counterparty: "HDFC Bank Ltd",
-    paymentMethod: "Credit Card",
-    dueDate: getDateOffset(-22),
-    isSettled: false,
-    notes: "0% interest financing for work workstation",
-    tags: ["Hardware", "Monthly EMI"],
-    createdAt: Date.now() - 8 * 86400000,
-  },
-  {
-    id: "debt-2",
-    mode: "debt",
-    title: "Lent Studio Setup Capital to Rohan",
-    amount: 25000,
-    date: getDateOffset(14),
-    category: "Friends & Family",
-    flowType: "given", // I gave loan to someone
-    counterparty: "Rohan Verma",
-    paymentMethod: "UPI / Instant",
-    dueDate: getDateOffset(-10),
-    isSettled: false,
-    notes: "Promised return before the end of this month",
-    tags: ["Personal"],
-    createdAt: Date.now() - 14 * 86400000,
-  },
-  {
-    id: "debt-3",
-    mode: "debt",
-    title: "Corporate Platinum Card Balance",
-    amount: 18200,
-    date: getDateOffset(19),
-    category: "Credit Card",
-    flowType: "received", // I owe
-    counterparty: "American Express",
-    paymentMethod: "Credit Card",
-    dueDate: getDateOffset(-5),
-    isSettled: false,
-    notes: "SaaS subscriptions and server hosting bill",
-    createdAt: Date.now() - 19 * 86400000,
-  },
-  {
-    id: "debt-4",
-    mode: "debt",
-    title: "Emergency Loan from Cousin",
-    amount: 20000,
-    date: getDateOffset(45),
-    category: "Friends & Family",
-    flowType: "received",
-    counterparty: "Vikram Sharma",
-    paymentMethod: "Bank Transfer",
-    isSettled: true, // already settled
-    notes: "Repaid in full with thanks",
-    createdAt: Date.now() - 45 * 86400000,
-  },
-];
+import type {
+  Mode,
+  TransactionType,
+  Transaction,
+  Category,
+  Person,
+  InvestmentContribution,
+  Investment,
+  CurrencyConfig,
+} from "./types";
+export type {
+  Mode,
+  TransactionType,
+  Transaction,
+  Category,
+  Person,
+  InvestmentContribution,
+  Investment,
+  CurrencyConfig,
+} from "./types";
+import {
+  DEFAULT_CURRENCIES,
+  INITIAL_CATEGORIES,
+  INITIAL_INVESTMENTS,
+  INITIAL_TRANSACTIONS,
+  PAYMENT_METHODS,
+  INVESTMENT_TYPES,
+} from "./seed";
+export { DEFAULT_CURRENCIES, PAYMENT_METHODS, INVESTMENT_TYPES } from "./seed";
 
 interface AppContextType {
   mode: Mode;
@@ -301,6 +39,7 @@ interface AppContextType {
   setCurrency: (c: CurrencyConfig) => void;
   transactions: Transaction[];
   categories: Category[];
+  investments: Investment[];
   addTransaction: (tx: Omit<Transaction, "id" | "createdAt">) => void;
   updateTransaction: (id: string, tx: Partial<Transaction>) => void;
   deleteTransaction: (id: string) => void;
@@ -309,12 +48,19 @@ interface AppContextType {
   addCategory: (cat: Omit<Category, "id">) => void;
   updateCategory: (id: string, cat: Partial<Category>) => void;
   deleteCategory: (id: string) => void;
+  addInvestment: (inv: Omit<Investment, "id" | "createdAt" | "contributions">) => void;
+  updateInvestment: (id: string, inv: Partial<Investment>) => void;
+  deleteInvestment: (id: string) => void;
+  addContribution: (
+    investmentId: string,
+    c: Omit<InvestmentContribution, "id" | "createdAt">,
+  ) => void;
+  deleteContribution: (investmentId: string, contributionId: string) => void;
   resetToSampleData: () => void;
   clearAllData: () => void;
   exportDataJSON: () => string;
   importDataJSON: (jsonStr: string) => ImportReport;
   formatAmount: (amount: number) => string;
-  // Modal states
   isAddModalOpen: boolean;
   setIsAddModalOpen: (open: boolean) => void;
   editingTransaction: Transaction | null;
@@ -330,44 +76,40 @@ const STORAGE_KEY_CAT = "income_tracker_categories_v3";
 const STORAGE_KEY_MODE = "income_tracker_mode_v3";
 const STORAGE_KEY_CURR = "income_tracker_currency_v3";
 const STORAGE_KEY_GOAL = "income_tracker_goal_v3";
+const STORAGE_KEY_INV = "income_tracker_investments_v1";
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<Mode>("income");
   const [currency, setCurrencyState] = useState<CurrencyConfig>(DEFAULT_CURRENCIES[0]!);
   const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [investments, setInvestments] = useState<Investment[]>(INITIAL_INVESTMENTS);
   const [monthlyIncomeGoal, setMonthlyIncomeGoalState] = useState<number>(200000);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
-  // Load from localStorage safely on mount
   useEffect(() => {
     try {
       const savedMode = localStorage.getItem(STORAGE_KEY_MODE);
-      if (savedMode === "income" || savedMode === "debt") {
-        setModeState(savedMode);
-      }
+      if (savedMode === "income" || savedMode === "debt") setModeState(savedMode);
       const savedCurr = localStorage.getItem(STORAGE_KEY_CURR);
-      if (savedCurr) {
-        setCurrencyState(JSON.parse(savedCurr));
-      }
+      if (savedCurr) setCurrencyState(JSON.parse(savedCurr));
       const savedGoal = localStorage.getItem(STORAGE_KEY_GOAL);
-      if (savedGoal) {
-        setMonthlyIncomeGoalState(Number(savedGoal) || 200000);
-      }
+      if (savedGoal) setMonthlyIncomeGoalState(Number(savedGoal) || 200000);
       const savedTx = localStorage.getItem(STORAGE_KEY_TX);
       if (savedTx) {
         const parsed = JSON.parse(savedTx);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setTransactions(parsed);
-        }
+        if (Array.isArray(parsed) && parsed.length > 0) setTransactions(parsed);
       }
       const savedCat = localStorage.getItem(STORAGE_KEY_CAT);
       if (savedCat) {
         const parsedCat = JSON.parse(savedCat);
-        if (Array.isArray(parsedCat) && parsedCat.length > 0) {
-          setCategories(parsedCat);
-        }
+        if (Array.isArray(parsedCat) && parsedCat.length > 0) setCategories(parsedCat);
+      }
+      const savedInv = localStorage.getItem(STORAGE_KEY_INV);
+      if (savedInv) {
+        const parsedInv = JSON.parse(savedInv);
+        if (Array.isArray(parsedInv)) setInvestments(parsedInv);
       }
     } catch (e) {
       console.warn("Could not read local storage:", e);
@@ -380,19 +122,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY_MODE, newMode);
     } catch {}
   };
-
-  const toggleMode = () => {
-    const next = mode === "income" ? "debt" : "income";
-    setMode(next);
-  };
-
+  const toggleMode = () => setMode(mode === "income" ? "debt" : "income");
   const setCurrency = (c: CurrencyConfig) => {
     setCurrencyState(c);
     try {
       localStorage.setItem(STORAGE_KEY_CURR, JSON.stringify(c));
     } catch {}
   };
-
   const setMonthlyIncomeGoal = (target: number) => {
     setMonthlyIncomeGoalState(target);
     try {
@@ -406,11 +142,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(next));
     } catch {}
   };
-
   const saveCategories = (next: Category[]) => {
     setCategories(next);
     try {
       localStorage.setItem(STORAGE_KEY_CAT, JSON.stringify(next));
+    } catch {}
+  };
+  const saveInvestments = (next: Investment[]) => {
+    setInvestments(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_INV, JSON.stringify(next));
     } catch {}
   };
 
@@ -422,75 +163,94 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     saveTransactions([newTx, ...transactions]);
   };
-
-  const updateTransaction = (id: string, updated: Partial<Transaction>) => {
+  const updateTransaction = (id: string, updated: Partial<Transaction>) =>
     saveTransactions(transactions.map((t) => (t.id === id ? { ...t, ...updated } : t)));
-  };
-
-  const deleteTransaction = (id: string) => {
+  const deleteTransaction = (id: string) =>
     saveTransactions(transactions.filter((t) => t.id !== id));
-  };
-
   const deleteMultipleTransactions = (ids: string[]) => {
     const idSet = new Set(ids);
     saveTransactions(transactions.filter((t) => !idSet.has(t.id)));
   };
+  const settleDebt = (id: string, isSettled: boolean) => updateTransaction(id, { isSettled });
 
-  const settleDebt = (id: string, isSettled: boolean) => {
-    updateTransaction(id, { isSettled });
-  };
-
-  const addCategory = (cat: Omit<Category, "id">) => {
-    const newCat: Category = {
-      ...cat,
-      id: "cat-" + Date.now(),
-    };
-    saveCategories([...categories, newCat]);
-  };
-
-  const updateCategory = (id: string, updated: Partial<Category>) => {
+  const addCategory = (cat: Omit<Category, "id">) =>
+    saveCategories([...categories, { ...cat, id: "cat-" + Date.now() }]);
+  const updateCategory = (id: string, updated: Partial<Category>) =>
     saveCategories(categories.map((c) => (c.id === id ? { ...c, ...updated } : c)));
-  };
+  const deleteCategory = (id: string) => saveCategories(categories.filter((c) => c.id !== id));
 
-  const deleteCategory = (id: string) => {
-    saveCategories(categories.filter((c) => c.id !== id));
+  const addInvestment = (inv: Omit<Investment, "id" | "createdAt" | "contributions">) => {
+    const newInv: Investment = {
+      ...inv,
+      id: "inv-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
+      createdAt: Date.now(),
+      contributions: [],
+    };
+    saveInvestments([newInv, ...investments]);
   };
+  const updateInvestment = (id: string, updated: Partial<Investment>) =>
+    saveInvestments(investments.map((i) => (i.id === id ? { ...i, ...updated } : i)));
+  const deleteInvestment = (id: string) => saveInvestments(investments.filter((i) => i.id !== id));
+  const addContribution = (
+    investmentId: string,
+    c: Omit<InvestmentContribution, "id" | "createdAt">,
+  ) => {
+    const newContribution: InvestmentContribution = {
+      ...c,
+      id: "ic-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
+      createdAt: Date.now(),
+    };
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId ? { ...i, contributions: [...i.contributions, newContribution] } : i,
+      ),
+    );
+  };
+  const deleteContribution = (investmentId: string, contributionId: string) =>
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId
+          ? { ...i, contributions: i.contributions.filter((c) => c.id !== contributionId) }
+          : i,
+      ),
+    );
 
   const resetToSampleData = () => {
     saveTransactions(INITIAL_TRANSACTIONS);
     saveCategories(INITIAL_CATEGORIES);
+    saveInvestments(INITIAL_INVESTMENTS);
     setMode("income");
   };
+  const clearAllData = () => saveTransactions([]);
 
-  const clearAllData = () => {
-    saveTransactions([]);
-  };
-
-  const exportDataJSON = () => {
-    const data = {
-      exportedAt: new Date().toISOString(),
-      app: "IncomeTracker Pro",
-      version: 3,
-      currency,
-      monthlyIncomeGoal,
-      categories,
-      transactions,
-    };
-    return JSON.stringify(data, null, 2);
-  };
+  const exportDataJSON = () =>
+    JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        app: "IncomeTracker Pro",
+        version: 3,
+        currency,
+        monthlyIncomeGoal,
+        categories,
+        transactions,
+        investments,
+      },
+      null,
+      2,
+    );
 
   const importDataJSON = (jsonStr: string): ImportReport => {
     try {
       const result = parseImport(jsonStr);
-      // Commit the parsed data (REPLACE existing data per user requirement).
       saveTransactions(result.transactions);
       saveCategories(result.categories);
+      if (result.investments) saveInvestments(result.investments);
       if (result.currency) setCurrency(result.currency);
       if (result.monthlyIncomeGoal) setMonthlyIncomeGoal(result.monthlyIncomeGoal);
       return result.report;
     } catch (e) {
       console.error("Failed to import JSON:", e);
-      const report: ImportReport = {
+      return {
         status: "FAILED",
         message: "Import failed unexpectedly.",
         counts: {
@@ -507,7 +267,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         warnings: [],
         format: "v2",
       };
-      return report;
     }
   };
 
@@ -528,6 +287,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setCurrency,
         transactions,
         categories,
+        investments,
         addTransaction,
         updateTransaction,
         deleteTransaction,
@@ -536,6 +296,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addCategory,
         updateCategory,
         deleteCategory,
+        addInvestment,
+        updateInvestment,
+        deleteInvestment,
+        addContribution,
+        deleteContribution,
         resetToSampleData,
         clearAllData,
         exportDataJSON,
@@ -556,8 +321,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 export function useApp() {
   const context = useContext(AppContext);
-  if (!context) {
-    throw new Error("useApp must be used within AppProvider");
-  }
+  if (!context) throw new Error("useApp must be used within AppProvider");
   return context;
 }

@@ -13,6 +13,7 @@ import {
   Coins,
   Sparkles,
   TrendingUp,
+  PiggyBank,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -39,6 +40,12 @@ export function AppShell({ children }: AppShellProps) {
       label: isIncome ? "Incomes" : "Debts",
       icon: List,
       active: currentPath.startsWith("/incomes"),
+    },
+    {
+      to: "/investments",
+      label: "Investments",
+      icon: PiggyBank,
+      active: currentPath.startsWith("/investments"),
     },
     {
       to: "/analytics",
@@ -200,11 +207,11 @@ export function AppShell({ children }: AppShellProps) {
         <div className="max-w-6xl w-full mx-auto p-4 md:p-8 flex-1">{children}</div>
       </main>
 
-      {/* Mobile Bottom Navigation (as in original app) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border px-3 py-2 flex justify-between items-center z-50">
+      {/* Mobile Bottom Navigation */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border px-2 py-2 flex justify-between items-center z-50">
         <Link
           to="/"
-          className={`flex flex-col items-center justify-center p-2 text-xs font-medium transition-colors rounded-lg flex-1 ${
+          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
             currentPath === "/"
               ? isIncome
                 ? "text-blue-600"
@@ -212,13 +219,13 @@ export function AppShell({ children }: AppShellProps) {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <LayoutDashboard className="w-5 h-5 mb-1" />
+          <LayoutDashboard className="w-5 h-5 mb-0.5" />
           <span>Home</span>
         </Link>
 
         <Link
           to="/incomes"
-          className={`flex flex-col items-center justify-center p-2 text-xs font-medium transition-colors rounded-lg flex-1 ${
+          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
             currentPath.startsWith("/incomes")
               ? isIncome
                 ? "text-blue-600"
@@ -226,26 +233,25 @@ export function AppShell({ children }: AppShellProps) {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <List className="w-5 h-5 mb-1" />
+          <List className="w-5 h-5 mb-0.5" />
           <span>{isIncome ? "Incomes" : "Debts"}</span>
         </Link>
 
-        {/* Floating Center Action Button */}
-        <div className="relative -top-5 flex-1 flex justify-center">
-          <button
-            onClick={toggleMode}
-            className={`flex items-center justify-center w-12 h-12 rounded-full shadow-lg text-white transition-transform active:scale-95 ${
-              isIncome ? "bg-blue-600" : "bg-rose-600"
-            }`}
-            title={`Switch to ${isIncome ? "Debt" : "Income"}`}
-          >
-            <ArrowRightLeft className="w-6 h-6" />
-          </button>
-        </div>
+        <Link
+          to="/investments"
+          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
+            currentPath.startsWith("/investments")
+              ? "text-violet-600"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <PiggyBank className="w-5 h-5 mb-0.5" />
+          <span>Invest</span>
+        </Link>
 
         <Link
           to="/analytics"
-          className={`flex flex-col items-center justify-center p-2 text-xs font-medium transition-colors rounded-lg flex-1 ${
+          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
             currentPath.startsWith("/analytics")
               ? isIncome
                 ? "text-blue-600"
@@ -253,13 +259,13 @@ export function AppShell({ children }: AppShellProps) {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <PieChart className="w-5 h-5 mb-1" />
+          <PieChart className="w-5 h-5 mb-0.5" />
           <span>Analytics</span>
         </Link>
 
         <Link
           to="/settings"
-          className={`flex flex-col items-center justify-center p-2 text-xs font-medium transition-colors rounded-lg flex-1 ${
+          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
             currentPath.startsWith("/settings")
               ? isIncome
                 ? "text-blue-600"
@@ -267,7 +273,7 @@ export function AppShell({ children }: AppShellProps) {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <Settings className="w-5 h-5 mb-1" />
+          <Settings className="w-5 h-5 mb-0.5" />
           <span>Settings</span>
         </Link>
       </nav>

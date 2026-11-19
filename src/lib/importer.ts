@@ -1,4 +1,13 @@
-import type { Category, CurrencyConfig, Mode, Person, Transaction, TransactionType } from "./store";
+import type {
+  Category,
+  CurrencyConfig,
+  Investment,
+  InvestmentContribution,
+  Mode,
+  Person,
+  Transaction,
+  TransactionType,
+} from "./types";
 
 export interface ImportReport {
   status: "SUCCESS" | "PARTIAL" | "FAILED";
@@ -24,6 +33,7 @@ export interface ImportResult {
   report: ImportReport;
   transactions: Transaction[];
   categories: Category[];
+  investments?: Investment[];
   currency?: CurrencyConfig;
   monthlyIncomeGoal?: number;
 }
@@ -61,10 +71,18 @@ function isValidIsoTimestamp(d: any): boolean {
 }
 
 /**
+ * Build a display title when the source note is empty.
+ * For incomes: prefer the category name; for debts: prefer the borrower/person name.
+ */
+function deriveTitle(note: string, fallback: string): string {
+  if (typeof note === "string" && note.trim() !== "") return note;
+  return fallback || "Untitled";
+}
+
+/**
  * Parse + validate a tracker backup JSON and produce the replacement data.
- * This is a PURE function: it does not touch storage. The caller commits the
- * returned transactions/categories. Per user requirement, import REPLACES
- * existing data (previous data is gone after import).
+ * PURE function: does not touch storage. The caller commits the returned data.
+ * Per user requirement, import REPLACES existing data (previous data is gone).
  */
 export function parseImport(jsonStr: string): ImportResult {
   let parsed: any;
@@ -145,6 +163,7 @@ function importV2Backup(parsed: any): ImportResult {
   // --- Categories (preserve IDs exactly) ---
   const importedCategories: Category[] = [];
   const categoryIdSet = new Set<string>();
+  const categoryIdToName = new Map<string, string>();
   for (let i = 0; i < categoriesRaw.length; i++) {
     const c = categoriesRaw[i];
     if (c == null || typeof c !== "object") {
@@ -173,6 +192,7 @@ function importV2Backup(parsed: any): ImportResult {
       continue;
     }
     categoryIdSet.add(c.id);
+    categoryIdToName.set(c.id, c.name);
     importedCategories.push({ id: c.id, name: c.name, color: c.color, mode: "income" });
     report.counts.categories.imported++;
   }
@@ -180,6 +200,7 @@ function importV2Backup(parsed: any): ImportResult {
   // --- People (preserve IDs exactly) ---
   const importedPeople: Person[] = [];
   const personIdSet = new Set<string>();
+  const personIdToName = new Map<string, string>();
   for (let i = 0; i < peopleRaw.length; i++) {
     const p = peopleRaw[i];
     if (p == null || typeof p !== "object") {
@@ -208,6 +229,7 @@ function importV2Backup(parsed: any): ImportResult {
       continue;
     }
     personIdSet.add(p.id);
+    personIdToName.set(p.id, p.name);
     importedPeople.push({ id: p.id, name: p.name, color: p.color });
     report.counts.people.imported++;
   }
@@ -267,14 +289,14 @@ function importV2Backup(parsed: any): ImportResult {
     }
     incomeIdSet.add(inc.id);
     incomeSourceTotal += inc.amount;
-    const cat = importedCategories.find((c) => c.id === inc.categoryId)!;
+    const catName = categoryIdToName.get(inc.categoryId) || "Other";
     importedIncomes.push({
       id: inc.id,
       mode: "income" as Mode,
-      title: inc.note, // preserve empty string exactly
+      title: deriveTitle(inc.note, catName),
       amount: inc.amount,
       date: inc.date,
-      category: cat.name,
+      category: catName,
       notes: inc.note,
       flowType: "received" as TransactionType,
       createdAt: Date.now(),
@@ -338,15 +360,15 @@ function importV2Backup(parsed: any): ImportResult {
     }
     debtIdSet.add(dbt.id);
     debtSourceTotal += dbt.amount;
-    const person = importedPeople.find((p) => p.id === dbt.personId)!;
+    const personName = personIdToName.get(dbt.personId) || "Unknown";
     importedDebts.push({
       id: dbt.id,
       mode: "debt" as Mode,
-      title: dbt.note,
+      title: deriveTitle(dbt.note, personName),
       amount: dbt.amount,
       date: dbt.date,
       category: "Friends & Family",
-      counterparty: person.name,
+      counterparty: personName,
       notes: dbt.note,
       flowType: "received" as TransactionType,
       isSettled: false,
@@ -391,9 +413,20 @@ function importV2Backup(parsed: any): ImportResult {
 function importIncomesOnly(parsed: any): ImportResult {
   const report: ImportReport = { ...emptyReport("SUCCESS", ""), format: "incomes-only" };
   const PALETTE = [
-    "#3b82f6", "#10b981", "#8b5cf6", "#f59e0b", "#06b6d4", "#ec4899",
-    "#ef4444", "#6366f1", "#14b8a6", "#f97316", "#0ea5e9", "#84cc16",
-    "#a855f7", "#eab308",
+    "#3b82f6",
+    "#10b981",
+    "#8b5cf6",
+    "#f59e0b",
+    "#06b6d4",
+    "#ec4899",
+    "#ef4444",
+    "#6366f1",
+    "#14b8a6",
+    "#f97316",
+    "#0ea5e9",
+    "#84cc16",
+    "#a855f7",
+    "#eab308",
   ];
 
   const incomesRaw: any[] = Array.isArray(parsed.incomes) ? parsed.incomes : [];
@@ -473,13 +506,14 @@ function importIncomesOnly(parsed: any): ImportResult {
     incomeIdSet.add(id);
     incomeSourceTotal += inc.amount;
     const cid = String(inc.categoryId ?? "uncategorized");
+    const catName = categoryIdToName.get(cid) || "Other";
     importedIncomes.push({
       id,
       mode: "income" as Mode,
-      title: note || `Income ${dateStr}`,
+      title: deriveTitle(note, catName),
       amount: inc.amount,
       date: dateStr,
-      category: categoryIdToName.get(cid) || "Other",
+      category: catName,
       notes: note || undefined,
       flowType: "received" as TransactionType,
       createdAt: Date.now(),
@@ -509,6 +543,7 @@ function importFullBackup(parsed: any): ImportResult {
   const report: ImportReport = { ...emptyReport("SUCCESS", ""), format: "full-backup" };
   const txs: any[] = Array.isArray(parsed.transactions) ? parsed.transactions : [];
   const cats: any[] = Array.isArray(parsed.categories) ? parsed.categories : [];
+  const invs: any[] = Array.isArray(parsed.investments) ? parsed.investments : [];
   report.counts.incomes.source = txs.length;
   report.counts.categories.source = cats.length;
   report.counts.incomes.imported = txs.length;
@@ -518,14 +553,34 @@ function importFullBackup(parsed: any): ImportResult {
   report.totals.incomes.source = total;
   report.totals.incomes.destination = total;
 
+  const investments: Investment[] = invs.map((inv: any) => ({
+    id: String(inv.id ?? `inv-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(inv.name ?? "Untitled Investment"),
+    type: String(inv.type ?? "Other"),
+    initialValue: Number(inv.initialValue ?? 0),
+    currentValue: Number(inv.currentValue ?? inv.initialValue ?? 0),
+    color: String(inv.color ?? "#8b5cf6"),
+    createdAt: Number(inv.createdAt ?? Date.now()),
+    contributions: Array.isArray(inv.contributions)
+      ? inv.contributions.map((c: any): InvestmentContribution => ({
+          id: String(c.id ?? `ic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+          amount: Number(c.amount ?? 0),
+          date: String(c.date ?? new Date().toISOString().split("T")[0]),
+          note: c.note,
+          createdAt: Number(c.createdAt ?? Date.now()),
+        }))
+      : [],
+  }));
+
   report.status = "SUCCESS";
   report.message =
-    `Restored full backup: ${txs.length} transactions, ${cats.length} categories. ` +
+    `Restored full backup: ${txs.length} transactions, ${cats.length} categories, ${invs.length} investments. ` +
     `Previous data was replaced.`;
   return {
     report,
     transactions: txs as Transaction[],
     categories: cats as Category[],
+    investments,
     currency: parsed.currency,
     monthlyIncomeGoal: parsed.monthlyIncomeGoal,
   };

@@ -18,7 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog,
+import {
+  Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -500,7 +501,12 @@ function SettingsPage() {
           <DialogHeader>
             <DialogTitle className="text-lg font-bold">Paste JSON</DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Paste a v2.0 tracker backup, a <code className="text-[11px] bg-muted px-1 py-0.5 rounded">{"{ incomes: [...] }"}</code> export, or a full app backup. Importing <span className="font-semibold text-foreground">replaces</span> your current data.
+              Paste a v2.0 tracker backup, a{" "}
+              <code className="text-[11px] bg-muted px-1 py-0.5 rounded">
+                {"{ incomes: [...] }"}
+              </code>{" "}
+              export, or a full app backup. Importing{" "}
+              <span className="font-semibold text-foreground">replaces</span> your current data.
             </p>
           </DialogHeader>
           <div className="py-2">
@@ -547,7 +553,12 @@ function SettingsPage() {
               ) : (
                 <ShieldAlert className="w-5 h-5 text-rose-600" />
               )}
-              Import {importReport?.status === "SUCCESS" ? "Successful" : importReport?.status === "PARTIAL" ? "Partial" : "Failed"}
+              Import{" "}
+              {importReport?.status === "SUCCESS"
+                ? "Successful"
+                : importReport?.status === "PARTIAL"
+                  ? "Partial"
+                  : "Failed"}
             </DialogTitle>
           </DialogHeader>
           {importReport && (
@@ -556,10 +567,16 @@ function SettingsPage() {
 
               {importReport.format && (
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-semibold text-muted-foreground uppercase tracking-wider">Format</span>
-                  <span className="px-2 py-0.5 rounded-full bg-muted text-foreground font-medium">{importReport.format}</span>
+                  <span className="font-semibold text-muted-foreground uppercase tracking-wider">
+                    Format
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-muted text-foreground font-medium">
+                    {importReport.format}
+                  </span>
                   {importReport.version && (
-                    <span className="px-2 py-0.5 rounded-full bg-muted text-foreground font-medium">v{importReport.version}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-muted text-foreground font-medium">
+                      v{importReport.version}
+                    </span>
                   )}
                 </div>
               )}
@@ -576,7 +593,10 @@ function SettingsPage() {
                 {(["incomes", "categories", "debts", "people"] as const).map((key) => {
                   const c = importReport.counts[key];
                   return (
-                    <div key={key} className="grid grid-cols-5 gap-2 px-3 py-2 text-xs border-t border-border">
+                    <div
+                      key={key}
+                      className="grid grid-cols-5 gap-2 px-3 py-2 text-xs border-t border-border"
+                    >
                       <div className="font-medium capitalize text-foreground">{key}</div>
                       <div className="text-right text-muted-foreground">{c.source}</div>
                       <div className="text-right font-semibold text-foreground">{c.imported}</div>
@@ -590,7 +610,9 @@ function SettingsPage() {
               {/* Totals reconciliation */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Incomes total</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Incomes total
+                  </p>
                   <p className="text-sm font-bold text-foreground">
                     src {formatAmount(importReport.totals.incomes.source)}
                   </p>
@@ -599,7 +621,9 @@ function SettingsPage() {
                   </p>
                 </div>
                 <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Debts total</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Debts total
+                  </p>
                   <p className="text-sm font-bold text-foreground">
                     src {formatAmount(importReport.totals.debts.source)}
                   </p>
@@ -628,7 +652,10 @@ function SettingsPage() {
                   </p>
                   <ul className="space-y-1 max-h-40 overflow-y-auto">
                     {importReport.errors.slice(0, 20).map((err, i) => (
-                      <li key={i} className="text-[11px] text-rose-700 dark:text-rose-300 font-mono">
+                      <li
+                        key={i}
+                        className="text-[11px] text-rose-700 dark:text-rose-300 font-mono"
+                      >
                         {err}
                       </li>
                     ))}
@@ -649,7 +676,10 @@ function SettingsPage() {
                   </p>
                   <ul className="space-y-1 max-h-32 overflow-y-auto">
                     {importReport.warnings.slice(0, 20).map((w, i) => (
-                      <li key={i} className="text-[11px] text-amber-700 dark:text-amber-300 font-mono">
+                      <li
+                        key={i}
+                        className="text-[11px] text-amber-700 dark:text-amber-300 font-mono"
+                      >
                         {w}
                       </li>
                     ))}
