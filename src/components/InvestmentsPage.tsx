@@ -60,8 +60,7 @@ export function InvestmentsPage() {
     () => investments.reduce((s, i) => s + totalReturns(i), 0),
     [investments],
   );
-  const totalRecoveredPct =
-    totalInvestedAll > 0 ? (totalReturnsAll / totalInvestedAll) * 100 : 0;
+  const totalRecoveredPct = totalInvestedAll > 0 ? (totalReturnsAll / totalInvestedAll) * 100 : 0;
   const totalGain = totalPortfolioValue - totalInvestedAll;
   const totalGainPct = totalInvestedAll > 0 ? (totalGain / totalInvestedAll) * 100 : 0;
   const bestPerformer = useMemo(() => {

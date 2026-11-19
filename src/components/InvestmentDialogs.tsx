@@ -313,11 +313,7 @@ export function ReturnDialog({
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Date</Label>
-            <Input
-              type="date"
-              value={returnDate}
-              onChange={(e) => setReturnDate(e.target.value)}
-            />
+            <Input type="date" value={returnDate} onChange={(e) => setReturnDate(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold">Note (optional)</Label>

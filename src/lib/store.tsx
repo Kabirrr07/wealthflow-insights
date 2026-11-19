@@ -10,6 +10,10 @@ import type {
   InvestmentContribution,
   Investment,
   CurrencyConfig,
+  WealthCategory,
+  WealthItem,
+  EMI,
+  Purchase,
 } from "./types";
 export type {
   Mode,
@@ -20,6 +24,10 @@ export type {
   InvestmentContribution,
   Investment,
   CurrencyConfig,
+  WealthCategory,
+  WealthItem,
+  EMI,
+  Purchase,
 } from "./types";
 import {
   DEFAULT_CURRENCIES,
@@ -28,8 +36,17 @@ import {
   INITIAL_TRANSACTIONS,
   PAYMENT_METHODS,
   INVESTMENT_TYPES,
+  INITIAL_WEALTH_CATEGORIES,
+  INITIAL_WEALTH_ITEMS,
+  INITIAL_EMIS,
+  INITIAL_PURCHASES,
 } from "./seed";
-export { DEFAULT_CURRENCIES, PAYMENT_METHODS, INVESTMENT_TYPES } from "./seed";
+export {
+  DEFAULT_CURRENCIES,
+  PAYMENT_METHODS,
+  INVESTMENT_TYPES,
+  INITIAL_WEALTH_CATEGORIES,
+} from "./seed";
 
 interface AppContextType {
   mode: Mode;
@@ -40,6 +57,10 @@ interface AppContextType {
   transactions: Transaction[];
   categories: Category[];
   investments: Investment[];
+  wealthCategories: WealthCategory[];
+  wealthItems: WealthItem[];
+  emis: EMI[];
+  purchases: Purchase[];
   addTransaction: (tx: Omit<Transaction, "id" | "createdAt">) => void;
   updateTransaction: (id: string, tx: Partial<Transaction>) => void;
   deleteTransaction: (id: string) => void;
@@ -58,6 +79,18 @@ interface AppContextType {
   deleteContribution: (investmentId: string, contributionId: string) => void;
   addReturn: (investmentId: string, r: Omit<InvestmentContribution, "id" | "createdAt">) => void;
   deleteReturn: (investmentId: string, returnId: string) => void;
+  addWealthCategory: (cat: Omit<WealthCategory, "id">) => void;
+  updateWealthCategory: (id: string, cat: Partial<WealthCategory>) => void;
+  deleteWealthCategory: (id: string) => void;
+  addWealthItem: (item: Omit<WealthItem, "id" | "createdAt">) => void;
+  updateWealthItem: (id: string, item: Partial<WealthItem>) => void;
+  deleteWealthItem: (id: string) => void;
+  addEMI: (emi: Omit<EMI, "id" | "createdAt">) => void;
+  updateEMI: (id: string, emi: Partial<EMI>) => void;
+  deleteEMI: (id: string) => void;
+  addPurchase: (p: Omit<Purchase, "id" | "createdAt">) => void;
+  updatePurchase: (id: string, p: Partial<Purchase>) => void;
+  deletePurchase: (id: string) => void;
   resetToSampleData: () => void;
   clearAllData: () => void;
   exportDataJSON: () => string;
@@ -79,6 +112,14 @@ const STORAGE_KEY_MODE = "income_tracker_mode_v3";
 const STORAGE_KEY_CURR = "income_tracker_currency_v3";
 const STORAGE_KEY_GOAL = "income_tracker_goal_v3";
 const STORAGE_KEY_INV = "income_tracker_investments_v1";
+const STORAGE_KEY_WCAT = "income_tracker_wealth_cat_v1";
+const STORAGE_KEY_WITEM = "income_tracker_wealth_item_v1";
+const STORAGE_KEY_EMI = "income_tracker_emis_v1";
+const STORAGE_KEY_PUR = "income_tracker_purchases_v1";
+
+function uid(prefix: string) {
+  return prefix + "-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5);
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<Mode>("income");
@@ -86,6 +127,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState<Transaction[]>(INITIAL_TRANSACTIONS);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [investments, setInvestments] = useState<Investment[]>(INITIAL_INVESTMENTS);
+  const [wealthCategories, setWealthCategories] =
+    useState<WealthCategory[]>(INITIAL_WEALTH_CATEGORIES);
+  const [wealthItems, setWealthItems] = useState<WealthItem[]>(INITIAL_WEALTH_ITEMS);
+  const [emis, setEmis] = useState<EMI[]>(INITIAL_EMIS);
+  const [purchases, setPurchases] = useState<Purchase[]>(INITIAL_PURCHASES);
   const [monthlyIncomeGoal, setMonthlyIncomeGoalState] = useState<number>(200000);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -112,6 +158,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (savedInv) {
         const parsedInv = JSON.parse(savedInv);
         if (Array.isArray(parsedInv)) setInvestments(parsedInv);
+      }
+      const savedWCat = localStorage.getItem(STORAGE_KEY_WCAT);
+      if (savedWCat) {
+        const p = JSON.parse(savedWCat);
+        if (Array.isArray(p) && p.length > 0) setWealthCategories(p);
+      }
+      const savedWItem = localStorage.getItem(STORAGE_KEY_WITEM);
+      if (savedWItem) {
+        const p = JSON.parse(savedWItem);
+        if (Array.isArray(p)) setWealthItems(p);
+      }
+      const savedEmi = localStorage.getItem(STORAGE_KEY_EMI);
+      if (savedEmi) {
+        const p = JSON.parse(savedEmi);
+        if (Array.isArray(p)) setEmis(p);
+      }
+      const savedPur = localStorage.getItem(STORAGE_KEY_PUR);
+      if (savedPur) {
+        const p = JSON.parse(savedPur);
+        if (Array.isArray(p)) setPurchases(p);
       }
     } catch (e) {
       console.warn("Could not read local storage:", e);
@@ -156,13 +222,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY_INV, JSON.stringify(next));
     } catch {}
   };
+  const saveWealthCategories = (next: WealthCategory[]) => {
+    setWealthCategories(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_WCAT, JSON.stringify(next));
+    } catch {}
+  };
+  const saveWealthItems = (next: WealthItem[]) => {
+    setWealthItems(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_WITEM, JSON.stringify(next));
+    } catch {}
+  };
+  const saveEmis = (next: EMI[]) => {
+    setEmis(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_EMI, JSON.stringify(next));
+    } catch {}
+  };
+  const savePurchases = (next: Purchase[]) => {
+    setPurchases(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_PUR, JSON.stringify(next));
+    } catch {}
+  };
 
   const addTransaction = (tx: Omit<Transaction, "id" | "createdAt">) => {
-    const newTx: Transaction = {
-      ...tx,
-      id: "tx-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
-      createdAt: Date.now(),
-    };
+    const newTx: Transaction = { ...tx, id: uid("tx"), createdAt: Date.now() };
     saveTransactions([newTx, ...transactions]);
   };
   const updateTransaction = (id: string, updated: Partial<Transaction>) =>
@@ -176,7 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const settleDebt = (id: string, isSettled: boolean) => updateTransaction(id, { isSettled });
 
   const addCategory = (cat: Omit<Category, "id">) =>
-    saveCategories([...categories, { ...cat, id: "cat-" + Date.now() }]);
+    saveCategories([...categories, { ...cat, id: uid("cat") }]);
   const updateCategory = (id: string, updated: Partial<Category>) =>
     saveCategories(categories.map((c) => (c.id === id ? { ...c, ...updated } : c)));
   const deleteCategory = (id: string) => saveCategories(categories.filter((c) => c.id !== id));
@@ -184,7 +270,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addInvestment = (inv: Omit<Investment, "id" | "createdAt" | "contributions">) => {
     const newInv: Investment = {
       ...inv,
-      id: "inv-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
+      id: uid("inv"),
       createdAt: Date.now(),
       contributions: [],
       returns: [],
@@ -198,11 +284,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     investmentId: string,
     c: Omit<InvestmentContribution, "id" | "createdAt">,
   ) => {
-    const newContribution: InvestmentContribution = {
-      ...c,
-      id: "ic-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
-      createdAt: Date.now(),
-    };
+    const newContribution: InvestmentContribution = { ...c, id: uid("ic"), createdAt: Date.now() };
     saveInvestments(
       investments.map((i) =>
         i.id === investmentId ? { ...i, contributions: [...i.contributions, newContribution] } : i,
@@ -217,20 +299,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : i,
       ),
     );
-  const addReturn = (
-    investmentId: string,
-    r: Omit<InvestmentContribution, "id" | "createdAt">,
-  ) => {
-    const newReturn: InvestmentContribution = {
-      ...r,
-      id: "ir-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5),
-      createdAt: Date.now(),
-    };
+  const addReturn = (investmentId: string, r: Omit<InvestmentContribution, "id" | "createdAt">) => {
+    const newReturn: InvestmentContribution = { ...r, id: uid("ir"), createdAt: Date.now() };
     saveInvestments(
       investments.map((i) =>
-        i.id === investmentId
-          ? { ...i, returns: [...(i.returns ?? []), newReturn] }
-          : i,
+        i.id === investmentId ? { ...i, returns: [...(i.returns ?? []), newReturn] } : i,
       ),
     );
   };
@@ -243,25 +316,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ),
     );
 
+  const addWealthCategory = (cat: Omit<WealthCategory, "id">) =>
+    saveWealthCategories([...wealthCategories, { ...cat, id: uid("wc") }]);
+  const updateWealthCategory = (id: string, updated: Partial<WealthCategory>) =>
+    saveWealthCategories(wealthCategories.map((c) => (c.id === id ? { ...c, ...updated } : c)));
+  const deleteWealthCategory = (id: string) =>
+    saveWealthCategories(wealthCategories.filter((c) => c.id !== id));
+  const addWealthItem = (item: Omit<WealthItem, "id" | "createdAt">) =>
+    saveWealthItems([{ ...item, id: uid("wi"), createdAt: Date.now() }, ...wealthItems]);
+  const updateWealthItem = (id: string, updated: Partial<WealthItem>) =>
+    saveWealthItems(wealthItems.map((i) => (i.id === id ? { ...i, ...updated } : i)));
+  const deleteWealthItem = (id: string) => saveWealthItems(wealthItems.filter((i) => i.id !== id));
+
+  const addEMI = (emi: Omit<EMI, "id" | "createdAt">) =>
+    saveEmis([{ ...emi, id: uid("emi"), createdAt: Date.now() }, ...emis]);
+  const updateEMI = (id: string, updated: Partial<EMI>) =>
+    saveEmis(emis.map((e) => (e.id === id ? { ...e, ...updated } : e)));
+  const deleteEMI = (id: string) => saveEmis(emis.filter((e) => e.id !== id));
+
+  const addPurchase = (p: Omit<Purchase, "id" | "createdAt">) =>
+    savePurchases([{ ...p, id: uid("pur"), createdAt: Date.now() }, ...purchases]);
+  const updatePurchase = (id: string, updated: Partial<Purchase>) =>
+    savePurchases(purchases.map((p) => (p.id === id ? { ...p, ...updated } : p)));
+  const deletePurchase = (id: string) => savePurchases(purchases.filter((p) => p.id !== id));
+
   const resetToSampleData = () => {
     saveTransactions(INITIAL_TRANSACTIONS);
     saveCategories(INITIAL_CATEGORIES);
     saveInvestments(INITIAL_INVESTMENTS);
+    saveWealthCategories(INITIAL_WEALTH_CATEGORIES);
+    saveWealthItems(INITIAL_WEALTH_ITEMS);
+    saveEmis(INITIAL_EMIS);
+    savePurchases(INITIAL_PURCHASES);
     setMode("income");
   };
-  const clearAllData = () => saveTransactions([]);
+  const clearAllData = () => {
+    saveTransactions([]);
+    saveInvestments([]);
+    saveWealthItems([]);
+    saveEmis([]);
+    savePurchases([]);
+  };
 
   const exportDataJSON = () =>
     JSON.stringify(
       {
         exportedAt: new Date().toISOString(),
         app: "IncomeTracker Pro",
-        version: 3,
+        version: 4,
         currency,
         monthlyIncomeGoal,
         categories,
         transactions,
         investments,
+        wealthCategories,
+        wealthItems,
+        emis,
+        purchases,
       },
       null,
       2,
@@ -273,6 +384,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveTransactions(result.transactions);
       saveCategories(result.categories);
       if (result.investments) saveInvestments(result.investments);
+      if (result.wealthCategories) saveWealthCategories(result.wealthCategories);
+      if (result.wealthItems) saveWealthItems(result.wealthItems);
+      if (result.emis) saveEmis(result.emis);
+      if (result.purchases) savePurchases(result.purchases);
       if (result.currency) setCurrency(result.currency);
       if (result.monthlyIncomeGoal) setMonthlyIncomeGoal(result.monthlyIncomeGoal);
       return result.report;
@@ -316,6 +431,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         transactions,
         categories,
         investments,
+        wealthCategories,
+        wealthItems,
+        emis,
+        purchases,
         addTransaction,
         updateTransaction,
         deleteTransaction,
@@ -331,6 +450,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteContribution,
         addReturn,
         deleteReturn,
+        addWealthCategory,
+        updateWealthCategory,
+        deleteWealthCategory,
+        addWealthItem,
+        updateWealthItem,
+        deleteWealthItem,
+        addEMI,
+        updateEMI,
+        deleteEMI,
+        addPurchase,
+        updatePurchase,
+        deletePurchase,
         resetToSampleData,
         clearAllData,
         exportDataJSON,

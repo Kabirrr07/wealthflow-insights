@@ -1,4 +1,13 @@
-import type { Category, CurrencyConfig, Investment, Transaction } from "./types";
+import type {
+  Category,
+  CurrencyConfig,
+  EMI,
+  Investment,
+  Purchase,
+  Transaction,
+  WealthCategory,
+  WealthItem,
+} from "./types";
 
 export const DEFAULT_CURRENCIES: CurrencyConfig[] = [
   { symbol: "₹", code: "INR", locale: "en-IN" },
@@ -35,6 +44,19 @@ export const INVESTMENT_TYPES = [
   "SIP",
   "Business Equity",
   "Other",
+];
+
+export const WEALTH_CATEGORY_ICONS = [
+  "Banknote",
+  "Landmark",
+  "Home",
+  "Car",
+  "Gem",
+  "Gold",
+  "Smartphone",
+  "Laptop",
+  "ShoppingBag",
+  "Briefcase",
 ];
 
 export const INITIAL_CATEGORIES: Category[] = [
@@ -311,5 +333,126 @@ export const INITIAL_INVESTMENTS: Investment[] = [
     color: "#10b981",
     createdAt: Date.now() - 80 * 86400000,
     contributions: [],
+  },
+];
+
+export const INITIAL_WEALTH_CATEGORIES: WealthCategory[] = [
+  { id: "wc-cash", name: "Cash & Bank", color: "#10b981" },
+  { id: "wc-realestate", name: "Real Estate", color: "#3b82f6" },
+  { id: "wc-gold", name: "Gold & Metals", color: "#f59e0b" },
+  { id: "wc-vehicle", name: "Vehicles", color: "#8b5cf6" },
+  { id: "wc-electronics", name: "Electronics", color: "#ec4899" },
+  { id: "wc-other", name: "Other Assets", color: "#6b7280" },
+];
+
+export const INITIAL_WEALTH_ITEMS: WealthItem[] = [
+  {
+    id: "wi-1",
+    name: "Savings Account",
+    categoryId: "wc-cash",
+    amount: 320000,
+    note: "Primary emergency fund",
+    color: "#10b981",
+    createdAt: Date.now() - 300 * 86400000,
+  },
+  {
+    id: "wi-2",
+    name: "2BHK Apartment",
+    categoryId: "wc-realestate",
+    amount: 6500000,
+    note: "Primary residence",
+    color: "#3b82f6",
+    createdAt: Date.now() - 900 * 86400000,
+  },
+  {
+    id: "wi-3",
+    name: "Gold Jewellery",
+    categoryId: "wc-gold",
+    amount: 180000,
+    color: "#f59e0b",
+    createdAt: Date.now() - 500 * 86400000,
+  },
+  {
+    id: "wi-4",
+    name: "Honda City",
+    categoryId: "wc-vehicle",
+    amount: 850000,
+    note: "2022 model",
+    color: "#8b5cf6",
+    createdAt: Date.now() - 400 * 86400000,
+  },
+];
+
+export const INITIAL_EMIS: EMI[] = [
+  {
+    id: "emi-1",
+    name: "Home Loan",
+    totalAmount: 4800000,
+    monthlyAmount: 38500,
+    interestRate: 8.4,
+    startDate: "2023-01-01",
+    endDate: "2043-01-01",
+    category: "Mortgage / EMI",
+    note: "20-year home loan",
+    color: "#14b8a6",
+    createdAt: Date.now() - 700 * 86400000,
+  },
+  {
+    id: "emi-2",
+    name: "Car Loan",
+    totalAmount: 850000,
+    monthlyAmount: 14200,
+    interestRate: 9.2,
+    startDate: "2024-06-01",
+    endDate: "2027-06-01",
+    category: "Personal Loan",
+    note: "3-year auto loan",
+    color: "#f97316",
+    createdAt: Date.now() - 180 * 86400000,
+  },
+  {
+    id: "emi-3",
+    name: "Laptop EMI",
+    totalAmount: 65000,
+    monthlyAmount: 5400,
+    interestRate: 0,
+    startDate: "2025-09-01",
+    endDate: "2026-09-01",
+    category: "Credit Card",
+    note: "0% interest financing",
+    color: "#6366f1",
+    createdAt: Date.now() - 80 * 86400000,
+  },
+];
+
+export const INITIAL_PURCHASES: Purchase[] = [
+  {
+    id: "pur-1",
+    name: "iPhone 16 Pro",
+    amount: 134900,
+    date: getDateOffset(12),
+    category: "Electronics",
+    note: "One-time purchase",
+    color: "#ec4899",
+    createdAt: Date.now() - 12 * 86400000,
+  },
+  {
+    id: "pur-2",
+    name: "Office Chair",
+    amount: 18500,
+    date: getDateOffset(28),
+    category: "Furniture",
+    color: "#8b5cf6",
+    createdAt: Date.now() - 28 * 86400000,
+  },
+  {
+    id: "pur-3",
+    name: "Flight Tickets",
+    amount: 24000,
+    date: getDateOffset(4),
+    category: "Travel",
+    note: "Goa trip",
+    color: "#06b6d4",
+    createdAt: Date.now() - 4 * 86400000,
   },
 ];

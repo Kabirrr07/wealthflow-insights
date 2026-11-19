@@ -106,7 +106,8 @@ function AnalyticsPage() {
     l = [...l].sort((a, b) => {
       if (sortFilter === "amount_desc") return b.amount - a.amount;
       if (sortFilter === "amount_asc") return a.amount - b.amount;
-      if (sortFilter === "date_desc") return new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (sortFilter === "date_desc")
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
       if (sortFilter === "date_asc") return new Date(a.date).getTime() - new Date(b.date).getTime();
       return 0;
     });
@@ -142,7 +143,17 @@ function AnalyticsPage() {
     }
     return applyExtra(base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modeTx, period, search, flowFilter, categoryFilter, sortFilter, minAmount, maxAmount, settlementFilter]);
+  }, [
+    modeTx,
+    period,
+    search,
+    flowFilter,
+    categoryFilter,
+    sortFilter,
+    minAmount,
+    maxAmount,
+    settlementFilter,
+  ]);
 
   const totalAmount = useMemo(() => filteredTx.reduce((s, t) => s + t.amount, 0), [filteredTx]);
 

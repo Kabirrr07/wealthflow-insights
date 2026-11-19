@@ -54,6 +54,48 @@ export interface Investment {
   createdAt: number;
 }
 
+export interface WealthCategory {
+  id: string;
+  name: string;
+  color: string;
+  iconName?: string;
+}
+
+export interface WealthItem {
+  id: string;
+  name: string;
+  categoryId: string;
+  amount: number;
+  note?: string | undefined;
+  color: string;
+  createdAt: number;
+}
+
+export interface EMI {
+  id: string;
+  name: string;
+  totalAmount: number; // total principal to repay
+  monthlyAmount: number; // recurring monthly EMI
+  interestRate: number; // annual interest rate %
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  category?: string | undefined;
+  note?: string | undefined;
+  color: string;
+  createdAt: number;
+}
+
+export interface Purchase {
+  id: string;
+  name: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  category?: string | undefined;
+  note?: string | undefined;
+  color: string;
+  createdAt: number;
+}
+
 export interface CurrencyConfig {
   symbol: string;
   code: string;

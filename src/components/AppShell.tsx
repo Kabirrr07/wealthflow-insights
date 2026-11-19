@@ -14,6 +14,9 @@ import {
   Sparkles,
   TrendingUp,
   PiggyBank,
+  Gem,
+  CreditCard,
+  ShoppingBag,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -42,10 +45,28 @@ export function AppShell({ children }: AppShellProps) {
       active: currentPath.startsWith("/incomes"),
     },
     {
+      to: "/wealth",
+      label: "Wealth",
+      icon: Gem,
+      active: currentPath.startsWith("/wealth"),
+    },
+    {
       to: "/investments",
       label: "Investments",
       icon: PiggyBank,
       active: currentPath.startsWith("/investments"),
+    },
+    {
+      to: "/emis",
+      label: "EMIs",
+      icon: CreditCard,
+      active: currentPath.startsWith("/emis"),
+    },
+    {
+      to: "/purchases",
+      label: "Purchases",
+      icon: ShoppingBag,
+      active: currentPath.startsWith("/purchases"),
     },
     {
       to: "/analytics",
@@ -207,75 +228,106 @@ export function AppShell({ children }: AppShellProps) {
         <div className="max-w-6xl w-full mx-auto p-4 md:p-8 flex-1">{children}</div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border px-2 py-2 flex justify-between items-center z-50">
-        <Link
-          to="/"
-          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
-            currentPath === "/"
-              ? isIncome
-                ? "text-blue-600"
-                : "text-rose-600"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <LayoutDashboard className="w-5 h-5 mb-0.5" />
-          <span>Home</span>
-        </Link>
-
-        <Link
-          to="/incomes"
-          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
-            currentPath.startsWith("/incomes")
-              ? isIncome
-                ? "text-blue-600"
-                : "text-rose-600"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <List className="w-5 h-5 mb-0.5" />
-          <span>{isIncome ? "Incomes" : "Debts"}</span>
-        </Link>
-
-        <Link
-          to="/investments"
-          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
-            currentPath.startsWith("/investments")
-              ? "text-violet-600"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <PiggyBank className="w-5 h-5 mb-0.5" />
-          <span>Invest</span>
-        </Link>
-
-        <Link
-          to="/analytics"
-          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
-            currentPath.startsWith("/analytics")
-              ? isIncome
-                ? "text-blue-600"
-                : "text-rose-600"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <PieChart className="w-5 h-5 mb-0.5" />
-          <span>Analytics</span>
-        </Link>
-
-        <Link
-          to="/settings"
-          className={`flex flex-col items-center justify-center p-1.5 text-[10px] font-medium transition-colors rounded-lg flex-1 ${
-            currentPath.startsWith("/settings")
-              ? isIncome
-                ? "text-blue-600"
-                : "text-rose-600"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Settings className="w-5 h-5 mb-0.5" />
-          <span>Settings</span>
-        </Link>
+      {/* Mobile Bottom Navigation — horizontally scrollable to fit all sections */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-stretch min-w-max px-1 py-1.5 gap-0.5">
+          <Link
+            to="/"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath === "/"
+                ? isIncome
+                  ? "text-blue-600"
+                  : "text-rose-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5 mb-0.5" />
+            <span>Home</span>
+          </Link>
+          <Link
+            to="/incomes"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/incomes")
+                ? isIncome
+                  ? "text-blue-600"
+                  : "text-rose-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <List className="w-5 h-5 mb-0.5" />
+            <span>{isIncome ? "Income" : "Debts"}</span>
+          </Link>
+          <Link
+            to="/wealth"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/wealth")
+                ? "text-emerald-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Gem className="w-5 h-5 mb-0.5" />
+            <span>Wealth</span>
+          </Link>
+          <Link
+            to="/investments"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/investments")
+                ? "text-violet-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <PiggyBank className="w-5 h-5 mb-0.5" />
+            <span>Invest</span>
+          </Link>
+          <Link
+            to="/emis"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/emis")
+                ? "text-teal-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <CreditCard className="w-5 h-5 mb-0.5" />
+            <span>EMIs</span>
+          </Link>
+          <Link
+            to="/purchases"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/purchases")
+                ? "text-pink-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <ShoppingBag className="w-5 h-5 mb-0.5" />
+            <span>Buy</span>
+          </Link>
+          <Link
+            to="/analytics"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/analytics")
+                ? isIncome
+                  ? "text-blue-600"
+                  : "text-rose-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <PieChart className="w-5 h-5 mb-0.5" />
+            <span>Insights</span>
+          </Link>
+          <Link
+            to="/settings"
+            className={`flex flex-col items-center justify-center px-3 py-1 text-[10px] font-medium transition-colors rounded-lg ${
+              currentPath.startsWith("/settings")
+                ? isIncome
+                  ? "text-blue-600"
+                  : "text-rose-600"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Settings className="w-5 h-5 mb-0.5" />
+            <span>Settings</span>
+          </Link>
+        </div>
       </nav>
 
       {/* Global Add/Edit Modal */}

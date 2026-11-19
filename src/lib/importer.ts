@@ -1,12 +1,16 @@
 import type {
   Category,
   CurrencyConfig,
+  EMI,
   Investment,
   InvestmentContribution,
   Mode,
   Person,
+  Purchase,
   Transaction,
   TransactionType,
+  WealthCategory,
+  WealthItem,
 } from "./types";
 
 export interface ImportReport {
@@ -34,6 +38,10 @@ export interface ImportResult {
   transactions: Transaction[];
   categories: Category[];
   investments?: Investment[];
+  wealthCategories?: WealthCategory[];
+  wealthItems?: WealthItem[];
+  emis?: EMI[];
+  purchases?: Purchase[];
   currency?: CurrencyConfig;
   monthlyIncomeGoal?: number;
 }
@@ -544,6 +552,10 @@ function importFullBackup(parsed: any): ImportResult {
   const txs: any[] = Array.isArray(parsed.transactions) ? parsed.transactions : [];
   const cats: any[] = Array.isArray(parsed.categories) ? parsed.categories : [];
   const invs: any[] = Array.isArray(parsed.investments) ? parsed.investments : [];
+  const wCats: any[] = Array.isArray(parsed.wealthCategories) ? parsed.wealthCategories : [];
+  const wItems: any[] = Array.isArray(parsed.wealthItems) ? parsed.wealthItems : [];
+  const emisRaw: any[] = Array.isArray(parsed.emis) ? parsed.emis : [];
+  const purs: any[] = Array.isArray(parsed.purchases) ? parsed.purchases : [];
   report.counts.incomes.source = txs.length;
   report.counts.categories.source = cats.length;
   report.counts.incomes.imported = txs.length;
@@ -581,15 +593,59 @@ function importFullBackup(parsed: any): ImportResult {
       : [],
   }));
 
+  const wealthCategories: WealthCategory[] = wCats.map((c: any) => ({
+    id: String(c.id ?? `wc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(c.name ?? "Category"),
+    color: String(c.color ?? "#6b7280"),
+    iconName: c.iconName,
+  }));
+  const wealthItems: WealthItem[] = wItems.map((i: any) => ({
+    id: String(i.id ?? `wi-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(i.name ?? "Asset"),
+    categoryId: String(i.categoryId ?? ""),
+    amount: Number(i.amount ?? 0),
+    note: i.note,
+    color: String(i.color ?? "#6b7280"),
+    createdAt: Number(i.createdAt ?? Date.now()),
+  }));
+  const emis: EMI[] = emisRaw.map((e: any) => ({
+    id: String(e.id ?? `emi-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(e.name ?? "EMI"),
+    totalAmount: Number(e.totalAmount ?? 0),
+    monthlyAmount: Number(e.monthlyAmount ?? 0),
+    interestRate: Number(e.interestRate ?? 0),
+    startDate: String(e.startDate ?? new Date().toISOString().split("T")[0]),
+    endDate: String(e.endDate ?? new Date().toISOString().split("T")[0]),
+    category: e.category,
+    note: e.note,
+    color: String(e.color ?? "#14b8a6"),
+    createdAt: Number(e.createdAt ?? Date.now()),
+  }));
+  const purchases: Purchase[] = purs.map((p: any) => ({
+    id: String(p.id ?? `pur-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(p.name ?? "Purchase"),
+    amount: Number(p.amount ?? 0),
+    date: String(p.date ?? new Date().toISOString().split("T")[0]),
+    category: p.category,
+    note: p.note,
+    color: String(p.color ?? "#ec4899"),
+    createdAt: Number(p.createdAt ?? Date.now()),
+  }));
+
   report.status = "SUCCESS";
   report.message =
-    `Restored full backup: ${txs.length} transactions, ${cats.length} categories, ${invs.length} investments. ` +
+    `Restored full backup: ${txs.length} transactions, ${cats.length} categories, ${invs.length} investments, ` +
+    `${wealthItems.length} wealth items, ${emis.length} EMIs, ${purchases.length} purchases. ` +
     `Previous data was replaced.`;
   return {
     report,
     transactions: txs as Transaction[],
     categories: cats as Category[],
     investments,
+    wealthCategories,
+    wealthItems,
+    emis,
+    purchases,
     currency: parsed.currency,
     monthlyIncomeGoal: parsed.monthlyIncomeGoal,
   };
