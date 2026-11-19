@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { parseImport, type ImportReport } from "./importer";
+export type { ImportReport } from "./importer";
 
 export type Mode = "income" | "debt";
 
@@ -31,6 +33,13 @@ export interface Category {
   iconName?: string;
   budgetMonthly?: number; // monthly income target or debt limit
 }
+
+export interface Person {
+  id: string;
+  name: string;
+  color: string;
+}
+
 
 export interface CurrencyConfig {
   symbol: string;
@@ -303,7 +312,7 @@ interface AppContextType {
   resetToSampleData: () => void;
   clearAllData: () => void;
   exportDataJSON: () => string;
-  importDataJSON: (jsonStr: string) => boolean;
+  importDataJSON: (jsonStr: string) => ImportReport;
   formatAmount: (amount: number) => string;
   // Modal states
   isAddModalOpen: boolean;
@@ -470,134 +479,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return JSON.stringify(data, null, 2);
   };
 
-  const importDataJSON = (jsonStr: string): boolean => {
+  const importDataJSON = (jsonStr: string): ImportReport => {
     try {
-      const parsed = JSON.parse(jsonStr);
-
-      // Format A: { incomes: [{ amount, date, categoryId, note, id }] }
-      // This is the lightweight export format from the original income-tracker app.
-      if (Array.isArray(parsed.incomes)) {
-        const PALETTE = [
-          "#3b82f6",
-          "#10b981",
-          "#8b5cf6",
-          "#f59e0b",
-          "#06b6d4",
-          "#ec4899",
-          "#ef4444",
-          "#6366f1",
-          "#14b8a6",
-          "#f97316",
-          "#0ea5e9",
-          "#84cc16",
-          "#a855f7",
-          "#14b8a6",
-          "#eab308",
-        ];
-
-        // Build a lookup of existing categories by id and by name.
-        const existingById = new Map<string, Category>();
-        const existingByName = new Map<string, Category>();
-        categories.forEach((c) => {
-          existingById.set(c.id, c);
-          existingByName.set(c.name.toLowerCase(), c);
-        });
-
-        // Collect unique categoryIds in order of appearance.
-        const orderedCategoryIds: string[] = [];
-        const seenCategoryIds = new Set<string>();
-        parsed.incomes.forEach((inc: any) => {
-          const cid = String(inc.categoryId ?? "uncategorized");
-          if (!seenCategoryIds.has(cid)) {
-            seenCategoryIds.add(cid);
-            orderedCategoryIds.push(cid);
-          }
-        });
-
-        // Create or reuse categories for each categoryId.
-        const newCategories: Category[] = [];
-        const categoryIdToName = new Map<string, string>();
-        const usedNames = new Set<string>();
-        categories.forEach((c) => usedNames.add(c.name.toLowerCase()));
-        orderedCategoryIds.forEach((cid, idx) => {
-          const existing = existingById.get(cid);
-          if (existing) {
-            categoryIdToName.set(cid, existing.name);
-            return;
-          }
-          // Generate a friendly name for unknown category ids.
-          const short = cid.length > 8 ? cid.substring(0, 8) : cid;
-          const baseName = `Imported ${short}`;
-          let finalName = baseName;
-          let suffix = 2;
-          while (usedNames.has(finalName.toLowerCase())) {
-            finalName = `${baseName} ${suffix}`;
-            suffix++;
-          }
-          usedNames.add(finalName.toLowerCase());
-          const newCat: Category = {
-            id: cid,
-            name: finalName,
-            color: PALETTE[idx % PALETTE.length] || "#6b7280",
-            mode: "income",
-          };
-          newCategories.push(newCat);
-          categoryIdToName.set(cid, finalName);
-        });
-
-        // Convert incomes to transactions.
-        const importedTx: Transaction[] = parsed.incomes
-          .filter((inc: any) => inc != null && typeof inc.amount === "number")
-          .map((inc: any) => {
-            const cid = String(inc.categoryId ?? "uncategorized");
-            const dateStr =
-              typeof inc.date === "string" ? inc.date : new Date().toISOString().split("T")[0]!;
-            const note = typeof inc.note === "string" ? inc.note.trim() : "";
-            const title = note || `Income ${dateStr}`;
-            return {
-              id: String(
-                inc.id ?? `tx-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`,
-              ),
-              mode: "income" as Mode,
-              title,
-              amount: Number(inc.amount) || 0,
-              date: dateStr,
-              category: categoryIdToName.get(cid) || "Other",
-              notes: note ? note : undefined,
-              flowType: "received" as TransactionType,
-              createdAt: Date.now(),
-            };
-          });
-
-        // Merge with existing data (dedupe by id).
-        const existingTxIds = new Set(transactions.map((t) => t.id));
-        const mergedTx = [...importedTx.filter((t) => !existingTxIds.has(t.id)), ...transactions];
-        saveTransactions(mergedTx);
-
-        // Merge categories (add new ones, keep existing).
-        const mergedCats = [...categories, ...newCategories];
-        saveCategories(mergedCats);
-
-        return true;
-      }
-
-      // Format B: full backup { transactions, categories, currency, monthlyIncomeGoal }
-      if (Array.isArray(parsed.transactions)) {
-        saveTransactions(parsed.transactions);
-      }
-      if (Array.isArray(parsed.categories)) {
-        saveCategories(parsed.categories);
-      }
-      if (parsed.currency) {
-        setCurrency(parsed.currency);
-      }
-      if (parsed.monthlyIncomeGoal) {
-        setMonthlyIncomeGoal(parsed.monthlyIncomeGoal);
-      }
-      return true;
+      const result = parseImport(jsonStr);
+      // Commit the parsed data (REPLACE existing data per user requirement).
+      saveTransactions(result.transactions);
+      saveCategories(result.categories);
+      if (result.currency) setCurrency(result.currency);
+      if (result.monthlyIncomeGoal) setMonthlyIncomeGoal(result.monthlyIncomeGoal);
+      return result.report;
     } catch (e) {
       console.error("Failed to import JSON:", e);
-      return false;
+      const report: ImportReport = {
+        status: "FAILED",
+        message: "Import failed unexpectedly.",
+        counts: {
+          incomes: { source: 0, imported: 0, skipped: 0, conflicted: 0 },
+          categories: { source: 0, imported: 0, skipped: 0, conflicted: 0 },
+          debts: { source: 0, imported: 0, skipped: 0, conflicted: 0 },
+          people: { source: 0, imported: 0, skipped: 0, conflicted: 0 },
+        },
+        totals: {
+          incomes: { source: 0, destination: 0 },
+          debts: { source: 0, destination: 0 },
+        },
+        errors: [e instanceof Error ? e.message : String(e)],
+        warnings: [],
+        format: "v2",
+      };
+      return report;
     }
   };
 
