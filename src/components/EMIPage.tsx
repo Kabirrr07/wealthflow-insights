@@ -1,17 +1,6 @@
 import { useState, useMemo } from "react";
 import { useApp, type EMI } from "@/lib/store";
-import {
-  Plus,
-  CreditCard,
-  Edit2,
-  Trash2,
-  Calendar,
-  Percent,
-  TrendingDown,
-  Wallet,
-  Receipt,
-  PiggyBank,
-} from "lucide-react";
+import { Plus, CreditCard, Edit2, Trash2, Calendar, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { EmiKpiCards } from "@/components/EmiKpiCards";
 
 const EMI_COLORS = [
   "#14b8a6",
@@ -182,101 +172,16 @@ export function EMIPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-teal-600 via-teal-700 to-cyan-800 relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-              <Receipt className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-teal-100 bg-teal-900/40 border border-white/15">
-              This Month
-            </span>
-          </div>
-          <p className="text-sm mb-1 text-teal-100 font-medium">Monthly EMI Outflow</p>
-          <h3 className="text-3xl font-extrabold tracking-tight">
-            {formatAmount(monthlyEMITotal)}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-teal-100">
-            <span>{now.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
-            <span className="font-semibold">{emis.length} active</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-emerald-500/10 rounded-xl">
-              <PiggyBank className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full">
-              Paid
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Total Paid So Far</p>
-          <h3 className="text-2xl font-extrabold text-foreground tracking-tight">
-            {formatAmount(totalPaid)}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
-            Cumulative across all EMIs
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-rose-500/10 rounded-xl">
-              <TrendingDown className="w-6 h-6 text-rose-600 dark:text-rose-400" />
-            </div>
-            <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded-full">
-              Owed
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Remaining to Pay</p>
-          <h3 className="text-2xl font-extrabold text-foreground tracking-tight">
-            {formatAmount(totalRemaining)}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
-            Future obligations
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div
-              className={`p-2.5 rounded-xl ${
-                remainingAfterEMI >= 0
-                  ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-              }`}
-            >
-              <Wallet className="w-6 h-6" />
-            </div>
-            <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                remainingAfterEMI >= 0
-                  ? "text-blue-700 dark:text-blue-300 bg-blue-500/10"
-                  : "text-rose-700 dark:text-rose-300 bg-rose-500/10"
-              }`}
-            >
-              {remainingAfterEMI >= 0 ? "Surplus" : "Deficit"}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Salary After EMI</p>
-          <h3
-            className={`text-2xl font-extrabold tracking-tight ${
-              remainingAfterEMI >= 0
-                ? "text-blue-600 dark:text-blue-400"
-                : "text-rose-600 dark:text-rose-400"
-            }`}
-          >
-            {remainingAfterEMI >= 0 ? "+" : "-"}
-            {formatAmount(Math.abs(remainingAfterEMI))}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <span>Income: {formatAmount(incomeThisMonth)}</span>
-            <span>EMI: {formatAmount(monthlyEMITotal)}</span>
-          </div>
-        </div>
-      </div>
+      <EmiKpiCards
+        now={now}
+        monthlyEMITotal={monthlyEMITotal}
+        emisCount={emis.length}
+        totalPaid={totalPaid}
+        totalRemaining={totalRemaining}
+        remainingAfterEMI={remainingAfterEMI}
+        incomeThisMonth={incomeThisMonth}
+        formatAmount={formatAmount}
+      />
 
       {/* 6-month breakdown */}
       <div className="bg-card rounded-2xl shadow-xs border border-border p-5">

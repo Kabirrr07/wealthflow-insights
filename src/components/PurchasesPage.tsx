@@ -1,15 +1,6 @@
 import { useState, useMemo } from "react";
 import { useApp, type Purchase } from "@/lib/store";
-import {
-  Plus,
-  ShoppingBag,
-  Edit2,
-  Trash2,
-  Wallet,
-  Receipt,
-  TrendingDown,
-  Calendar,
-} from "lucide-react";
+import { Plus, ShoppingBag, Edit2, Trash2, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { PurchasesKpiCards } from "@/components/PurchasesKpiCards";
 
 const PURCHASE_COLORS = [
   "#ec4899",
@@ -142,100 +134,17 @@ export function PurchasesPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-pink-600 via-pink-700 to-rose-800 relative overflow-hidden group">
-          <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-              <ShoppingBag className="w-6 h-6 text-white" />
-            </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-pink-100 bg-pink-900/40 border border-white/15">
-              This Month
-            </span>
-          </div>
-          <p className="text-sm mb-1 text-pink-100 font-medium">Spent This Month</p>
-          <h3 className="text-3xl font-extrabold tracking-tight">{formatAmount(thisMonthSpent)}</h3>
-          <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-pink-100">
-            <span>{thisMonthPurchases.length} purchases</span>
-            <span>{now.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-violet-500/10 rounded-xl">
-              <Receipt className="w-6 h-6 text-violet-600 dark:text-violet-400" />
-            </div>
-            <span className="text-xs font-semibold text-violet-700 dark:text-violet-300 bg-violet-500/10 px-2.5 py-1 rounded-full">
-              All-Time
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Total Spent</p>
-          <h3 className="text-2xl font-extrabold text-foreground tracking-tight">
-            {formatAmount(totalSpent)}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border text-xs text-muted-foreground">
-            {purchases.length} one-time purchases
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div className="p-2.5 bg-amber-500/10 rounded-xl">
-              <TrendingDown className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-            </div>
-            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-full">
-              Biggest
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Largest Purchase</p>
-          <h3 className="text-xl font-extrabold text-foreground tracking-tight truncate">
-            {largestPurchase ? largestPurchase.name : "—"}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <span>{largestPurchase ? formatAmount(largestPurchase.amount) : "—"}</span>
-            <span>{largestPurchase ? largestPurchase.date : "—"}</span>
-          </div>
-        </div>
-
-        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
-          <div className="flex items-center justify-between mb-4">
-            <div
-              className={`p-2.5 rounded-xl ${
-                remainingAfterPurchases >= 0
-                  ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                  : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-              }`}
-            >
-              <Wallet className="w-6 h-6" />
-            </div>
-            <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                remainingAfterPurchases >= 0
-                  ? "text-blue-700 dark:text-blue-300 bg-blue-500/10"
-                  : "text-rose-700 dark:text-rose-300 bg-rose-500/10"
-              }`}
-            >
-              {remainingAfterPurchases >= 0 ? "Remaining" : "Over Budget"}
-            </span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Salary After Purchases</p>
-          <h3
-            className={`text-2xl font-extrabold tracking-tight ${
-              remainingAfterPurchases >= 0
-                ? "text-blue-600 dark:text-blue-400"
-                : "text-rose-600 dark:text-rose-400"
-            }`}
-          >
-            {remainingAfterPurchases >= 0 ? "+" : "-"}
-            {formatAmount(Math.abs(remainingAfterPurchases))}
-          </h3>
-          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <span>Income: {formatAmount(incomeThisMonth)}</span>
-            <span>Spent: {formatAmount(thisMonthSpent)}</span>
-          </div>
-        </div>
-      </div>
+      <PurchasesKpiCards
+        now={now}
+        thisMonthSpent={thisMonthSpent}
+        thisMonthCount={thisMonthPurchases.length}
+        totalSpent={totalSpent}
+        totalCount={purchases.length}
+        largestPurchase={largestPurchase}
+        remainingAfterPurchases={remainingAfterPurchases}
+        incomeThisMonth={incomeThisMonth}
+        formatAmount={formatAmount}
+      />
 
       {/* 6-month trend */}
       <div className="bg-card rounded-2xl shadow-xs border border-border p-5">

@@ -39,6 +39,7 @@ import {
 import { MonthDrillDown } from "@/components/MonthDrillDown";
 import { CategoryCards } from "@/components/CategoryCards";
 import { CategoryPopup } from "@/components/CategoryPopup";
+import { AnalyticsKpiCards } from "@/components/AnalyticsKpiCards";
 
 export const Route = createFileRoute("/analytics")({
   head: () => ({
@@ -184,6 +185,12 @@ function AnalyticsPage() {
     });
     return { amount: bestVal, label, key: bestKey };
   }, [filteredTx]);
+
+  const activeMonths = useMemo(() => {
+    const monthsSet = new Set<string>();
+    modeTx.forEach((t) => monthsSet.add(t.date.substring(0, 7)));
+    return monthsSet.size;
+  }, [modeTx]);
 
   const averageMonthly = useMemo(() => {
     const monthsSet = new Set<string>();
@@ -467,41 +474,16 @@ function AnalyticsPage() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
-        <div className="rounded-2xl shadow-xs border p-6 bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/50">
-          <p className="text-sm font-medium mb-1 text-blue-600 dark:text-blue-400">
-            Total {isIncome ? "Income" : "Debt"}
-          </p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-blue-950 dark:text-blue-100 tracking-tight">
-            {formatAmount(totalAmount)}
-          </h3>
-          <p className="text-xs mt-1.5 text-blue-600/80 dark:text-blue-300">
-            For selected period ({filteredTx.length} items)
-          </p>
-        </div>
-        <div className="rounded-2xl shadow-xs border p-6 bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50">
-          <p className="text-sm font-medium mb-1 text-emerald-600 dark:text-emerald-400">
-            Average Monthly
-          </p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-emerald-950 dark:text-emerald-100 tracking-tight">
-            {formatAmount(averageMonthly)}
-          </h3>
-          <p className="text-xs mt-1.5 text-emerald-600/80 dark:text-emerald-300">
-            Based on active historical months
-          </p>
-        </div>
-        <div className="rounded-2xl shadow-xs border p-6 bg-purple-50/80 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900/50">
-          <p className="text-sm font-medium mb-1 text-purple-600 dark:text-purple-400">
-            Highest {isIncome ? "Income" : "Debt"} Month
-          </p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-purple-950 dark:text-purple-100 tracking-tight">
-            {highestTx ? formatAmount(highestTx.amount) : formatAmount(0)}
-          </h3>
-          <p className="text-xs mt-1.5 text-purple-600/80 dark:text-purple-300 truncate">
-            {highestTx ? highestTx.label : "No data"}
-          </p>
-        </div>
-      </div>
+      <AnalyticsKpiCards
+        isIncome={isIncome}
+        totalAmount={totalAmount}
+        filteredCount={filteredTx.length}
+        periodLabel={periods.find((p) => p.key === period)?.label ?? "All"}
+        averageMonthly={averageMonthly}
+        activeMonths={activeMonths}
+        highestTx={highestTx}
+        formatAmount={formatAmount}
+      />
 
       {/* Charts Grid */}
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-3">
