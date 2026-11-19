@@ -37,6 +37,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MonthDrillDown } from "@/components/MonthDrillDown";
+import { CategoryCards } from "@/components/CategoryCards";
+import { CategoryPopup } from "@/components/CategoryPopup";
 
 export const Route = createFileRoute("/analytics")({
   head: () => ({
@@ -68,6 +70,7 @@ function AnalyticsPage() {
   const [period, setPeriod] = useState<AnalyticsPeriod>("all_time");
   const [range, setRange] = useState<RangeMonths>(6);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [flowFilter, setFlowFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -605,9 +608,16 @@ function AnalyticsPage() {
                     outerRadius={85}
                     paddingAngle={3}
                     dataKey="value"
+                    onClick={(payload: any) => {
+                      if (payload && payload.name) setSelectedCategory(payload.name);
+                    }}
                   >
                     {categoryBreakdownData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.color}
+                        className="cursor-pointer outline-none"
+                      />
                     ))}
                   </Pie>
                   <Tooltip
@@ -633,51 +643,24 @@ function AnalyticsPage() {
         </div>
       </div>
 
-      {/* Income by Category Cards */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-foreground tracking-tight">
-          {isIncome ? "Income" : "Debt"} by Category
-        </h3>
-        {categoryBreakdownData.length === 0 ? (
-          <div className="p-8 text-center text-muted-foreground bg-muted/20 rounded-2xl border border-dashed border-border">
-            No data for this period.
-          </div>
-        ) : (
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            {categoryBreakdownData.map((item) => {
-              const pct = totalAmount > 0 ? (item.value / totalAmount) * 100 : 0;
-              return (
-                <div
-                  key={item.name}
-                  className="p-5 rounded-2xl border border-border bg-card shadow-xs hover:border-border/80 transition-all"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="w-3 h-3 rounded-full shrink-0"
-                        style={{ backgroundColor: item.color }}
-                      />
-                      <span className="text-sm font-semibold text-foreground">{item.name}</span>
-                    </div>
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                      {pct.toFixed(1)}%
-                    </span>
-                  </div>
-                  <p className="text-xl font-bold text-foreground tracking-tight">
-                    {formatAmount(item.value)}
-                  </p>
-                  <div className="w-full bg-muted h-1.5 rounded-full mt-3 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: item.color }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {/* Income by Category Cards — clickable to open category insights popup */}
+      <CategoryCards
+        categoryBreakdownData={categoryBreakdownData}
+        totalAmount={totalAmount}
+        formatAmount={formatAmount}
+        isIncome={isIncome}
+        onCardClick={(name) => setSelectedCategory(name)}
+      />
+
+      {/* Category insights popup */}
+      <CategoryPopup
+        categoryName={selectedCategory}
+        onClose={() => setSelectedCategory(null)}
+        modeTx={modeTx}
+        categories={categories}
+        formatAmount={formatAmount}
+        isIncome={isIncome}
+      />
     </div>
   );
 }
