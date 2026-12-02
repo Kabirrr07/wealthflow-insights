@@ -152,24 +152,31 @@ export function DashboardPage() {
 
   // Net remaining debt = gross amount minus any logged payments, only for
   // records not fully settled. This is what you still owe / are still owed.
-  const totalBorrowedOwed = useMemo(
+  const grossBorrowed = useMemo(
+    () => modeTx.filter((t) => t.flowType === "received").reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const grossLent = useMemo(
+    () => modeTx.filter((t) => t.flowType === "given").reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const borrowedSettled = useMemo(
     () =>
       modeTx
-        .filter((t) => t.flowType === "received" && !t.isSettled)
-        .reduce((sum, t) => sum + Math.max(0, t.amount - getSettledAmount(t.id)), 0),
+        .filter((t) => t.flowType === "received")
+        .reduce((sum, t) => sum + getSettledAmount(t.id), 0),
     [modeTx, getSettledAmount],
   );
-  const totalLentReceivable = useMemo(
+  const lentReceived = useMemo(
     () =>
       modeTx
-        .filter((t) => t.flowType === "given" && !t.isSettled)
-        .reduce((sum, t) => sum + Math.max(0, t.amount - getSettledAmount(t.id)), 0),
+        .filter((t) => t.flowType === "given")
+        .reduce((sum, t) => sum + getSettledAmount(t.id), 0),
     [modeTx, getSettledAmount],
   );
-  const totalSettledDebt = useMemo(
-    () => modeTx.reduce((sum, t) => sum + getSettledAmount(t.id), 0),
-    [modeTx, getSettledAmount],
-  );
+  // Net remaining = gross − settled. What you still owe / are still owed.
+  const totalBorrowedOwed = Math.max(0, grossBorrowed - borrowedSettled);
+  const totalLentReceivable = Math.max(0, grossLent - lentReceived);
 
   const averageTicket = useMemo(() => {
     if (modeTx.length === 0) return 0;
@@ -294,9 +301,39 @@ export function DashboardPage() {
           </div>
         </div>
       ) : (
-        /* Debt hero — two distinct cards: Borrowed (I owe) and Lent (I'm owed) */
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          {/* Borrowed — I owe */}
+        /* Debt mode — top gross totals, then split Borrowed / Lent breakdowns */
+        <div className="space-y-3">
+          {/* Top: gross totals — never combined */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                  Total Borrowed
+                </p>
+                <p className="text-xl font-extrabold text-foreground truncate">
+                  {formatAmount(grossBorrowed)}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+                <ArrowDownLeft className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                  Total Lent
+                </p>
+                <p className="text-xl font-extrabold text-foreground truncate">
+                  {formatAmount(grossLent)}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                <ArrowUpRight className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
+
+          {/* Borrowed breakdown — Remaining highlighted */}
           <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900">
             <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="flex items-start justify-between mb-3 relative">
@@ -307,17 +344,27 @@ export function DashboardPage() {
                 I Owe
               </span>
             </div>
-            <p className="text-sm text-white/80 font-medium">Borrowed — still to repay</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+            <p className="text-sm text-white/80 font-medium">Remaining to repay</p>
+            <h3 className="text-3xl font-extrabold tracking-tight mt-1 drop-shadow-sm">
               {formatAmount(totalBorrowedOwed)}
             </h3>
-            <p className="text-xs text-white/80 mt-2">
-              {modeTx.filter((t) => t.flowType === "received" && !t.isSettled).length} active
-              liabilities
-            </p>
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Total Borrowed
+                </p>
+                <p className="text-sm font-bold">{formatAmount(grossBorrowed)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Settled
+                </p>
+                <p className="text-sm font-bold">{formatAmount(borrowedSettled)}</p>
+              </div>
+            </div>
           </div>
 
-          {/* Lent — I'm owed */}
+          {/* Lent breakdown — Remaining highlighted */}
           <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
             <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="flex items-start justify-between mb-3 relative">
@@ -328,14 +375,24 @@ export function DashboardPage() {
                 I'm Owed
               </span>
             </div>
-            <p className="text-sm text-white/80 font-medium">Lent — still to collect</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+            <p className="text-sm text-white/80 font-medium">Remaining to collect</p>
+            <h3 className="text-3xl font-extrabold tracking-tight mt-1 drop-shadow-sm">
               {formatAmount(totalLentReceivable)}
             </h3>
-            <p className="text-xs text-white/80 mt-2">
-              {modeTx.filter((t) => t.flowType === "given" && !t.isSettled).length} pending
-              receivables
-            </p>
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Received
+                </p>
+                <p className="text-sm font-bold">{formatAmount(lentReceived)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Total Lent
+                </p>
+                <p className="text-sm font-bold">{formatAmount(grossLent)}</p>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -396,20 +453,20 @@ export function DashboardPage() {
           ) : (
             <>
               <MiniStatCard
-                label="I Lent"
-                value={formatAmount(totalLentReceivable)}
-                sub={`${modeTx.filter((t) => t.flowType === "given" && !t.isSettled).length} pending`}
-                icon={ArrowUpRight}
-                color="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                hint="Amounts others owe you — receivable, not yet collected"
-              />
-              <MiniStatCard
-                label="Settled"
-                value={formatAmount(totalSettledDebt)}
-                sub={`${modeTx.filter((t) => t.isSettled).length} cleared`}
+                label="Repaid"
+                value={formatAmount(borrowedSettled)}
+                sub={`${modeTx.filter((t) => t.flowType === "received" && t.isSettled).length} cleared`}
                 icon={CheckCircle2}
                 color="bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                hint="Debts and loans fully resolved / cleared"
+                hint="Total you have repaid on borrowed debts"
+              />
+              <MiniStatCard
+                label="Received"
+                value={formatAmount(lentReceived)}
+                sub={`${modeTx.filter((t) => t.flowType === "given" && t.isSettled).length} collected`}
+                icon={ArrowUpRight}
+                color="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                hint="Total you have received back on money lent"
               />
               <MiniStatCard
                 label="Net Position"
