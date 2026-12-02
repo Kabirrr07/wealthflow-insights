@@ -194,12 +194,23 @@ function IncomesPage() {
       .reduce((sum, t) => sum + t.amount, 0);
   }, [filteredTransactions]);
 
-  // Debt-mode settlement stats
-  const settledAmount = useMemo(
-    () => filteredTransactions.reduce((s, t) => s + getSettledAmount(t.id), 0),
+  // Debt-mode settlement stats — split by flowType, never combined
+  const borrowedSettled = useMemo(
+    () =>
+      filteredTransactions
+        .filter((t) => t.flowType === "received")
+        .reduce((s, t) => s + getSettledAmount(t.id), 0),
     [filteredTransactions, getSettledAmount],
   );
-  const remainingAmount = Math.max(0, totalFilteredAmount - settledAmount);
+  const lentReceived = useMemo(
+    () =>
+      filteredTransactions
+        .filter((t) => t.flowType === "given")
+        .reduce((s, t) => s + getSettledAmount(t.id), 0),
+    [filteredTransactions, getSettledAmount],
+  );
+  const totalBorrowedDue = Math.max(0, totalReceivedFiltered - borrowedSettled);
+  const totalLentDue = Math.max(0, totalGivenFiltered - lentReceived);
 
   // Export filtered to CSV
   const exportToCSV = () => {
@@ -462,31 +473,17 @@ function IncomesPage() {
         )}
       </div>
 
-      {/* Total Filtered Highlights Banner — compact */}
-      <div
-        className={`rounded-2xl p-4 sm:p-5 border-l-4 shadow-xs transition-colors ${
-          isIncome
-            ? "border-l-blue-600 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50"
-            : "border-l-rose-600 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p
-              className={`text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${
-                isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400"
-              }`}
-            >
-              Total {isIncome ? "Income" : "Debt"} (Filtered)
-            </p>
-            <h3
-              className={`text-xl sm:text-3xl font-extrabold tracking-tight mt-0.5 truncate ${
-                isIncome ? "text-blue-950 dark:text-blue-100" : "text-rose-950 dark:text-rose-100"
-              }`}
-            >
-              {formatAmount(totalFilteredAmount)}
-            </h3>
-            {isIncome && (
+      {isIncome ? (
+        /* Income — filtered total banner */
+        <div className="rounded-2xl p-4 sm:p-5 border-l-4 shadow-xs transition-colors border-l-blue-600 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Total Income (Filtered)
+              </p>
+              <h3 className="text-xl sm:text-3xl font-extrabold tracking-tight mt-0.5 truncate text-blue-950 dark:text-blue-100">
+                {formatAmount(totalFilteredAmount)}
+              </h3>
               <div className="flex items-center gap-2 text-[11px] sm:text-xs mt-1 text-muted-foreground">
                 <span className="text-emerald-600 font-medium">
                   +{formatAmount(totalReceivedFiltered)}
@@ -497,65 +494,105 @@ function IncomesPage() {
                   </span>
                 )}
               </div>
-            )}
-          </div>
-
-          <div className="flex flex-col items-end gap-2 shrink-0">
-            <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-                isIncome
-                  ? "bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300"
-                  : "bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300"
-              }`}
-            >
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300">
               {filteredTransactions.length}
             </span>
           </div>
         </div>
-      </div>
+      ) : (
+        /* Debt — split Borrowed / Lent, Due highlighted, never combined */
+        <div className="space-y-3">
+          {/* Top: gross totals — never combined */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                  Total Borrowed
+                </p>
+                <p className="text-xl font-extrabold text-foreground truncate">
+                  {formatAmount(totalReceivedFiltered)}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
+                <ArrowDownLeft className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                  Total Lent
+                </p>
+                <p className="text-xl font-extrabold text-foreground truncate">
+                  {formatAmount(totalGivenFiltered)}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
+                <ArrowUpRight className="w-5 h-5" />
+              </div>
+            </div>
+          </div>
 
-      {/* Debt-mode summary KPI cards */}
-      {!isIncome && filteredTransactions.length > 0 && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Total Borrowed
-            </p>
-            <p className="text-lg font-extrabold text-rose-600 dark:text-rose-400">
-              {formatAmount(totalReceivedFiltered)}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Liabilities you owe</p>
+          {/* Borrowed breakdown — Due highlighted */}
+          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900">
+            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="flex items-start justify-between mb-3 relative">
+              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+                <ArrowDownLeft className="w-6 h-6" />
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/15">
+                I Owe
+              </span>
+            </div>
+            <p className="text-sm text-white/80 font-medium">Due amount to repay</p>
+            <h3 className="text-3xl font-extrabold tracking-tight mt-1 drop-shadow-sm">
+              {formatAmount(totalBorrowedDue)}
+            </h3>
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Total Borrowed
+                </p>
+                <p className="text-sm font-bold">{formatAmount(totalReceivedFiltered)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Paid
+                </p>
+                <p className="text-sm font-bold">{formatAmount(borrowedSettled)}</p>
+              </div>
+            </div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Total Lent
-            </p>
-            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">
-              {formatAmount(totalGivenFiltered)}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Receivable from others</p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Settled / Received
-            </p>
-            <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
-              {formatAmount(settledAmount)}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">
-              {totalFilteredAmount > 0
-                ? `${((settledAmount / totalFilteredAmount) * 100).toFixed(1)}% of total`
-                : "—"}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-              Remaining
-            </p>
-            <p className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
-              {formatAmount(remainingAmount)}
-            </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Still outstanding</p>
+
+          {/* Lent breakdown — Due highlighted */}
+          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
+            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="flex items-start justify-between mb-3 relative">
+              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+                <ArrowUpRight className="w-6 h-6" />
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/15">
+                I'm Owed
+              </span>
+            </div>
+            <p className="text-sm text-white/80 font-medium">Due amount to collect</p>
+            <h3 className="text-3xl font-extrabold tracking-tight mt-1 drop-shadow-sm">
+              {formatAmount(totalLentDue)}
+            </h3>
+            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Received
+                </p>
+                <p className="text-sm font-bold">{formatAmount(lentReceived)}</p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
+                  Total Lent
+                </p>
+                <p className="text-sm font-bold">{formatAmount(totalGivenFiltered)}</p>
+              </div>
+            </div>
           </div>
         </div>
       )}
