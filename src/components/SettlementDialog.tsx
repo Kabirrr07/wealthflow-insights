@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckCircle, Trash2, History, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/useConfirm";
 
 interface SettlementDialogProps {
   open: boolean;
@@ -30,6 +31,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     getSettledAmount,
     settleDebt,
   } = useApp();
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0] ?? "");
@@ -77,9 +79,16 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     );
   };
 
-  const handleDeleteSettlement = (id: string, amt: number) => {
-    deleteSettlement(id);
-    toast.success(`Removed ${formatAmount(amt)} from log`);
+  const handleDeleteSettlement = async (id: string, amt: number) => {
+    const ok = await confirm({
+      title: "Remove this settlement entry?",
+      description: `This logged payment of ${formatAmount(amt)} will be removed from the settlement history. This cannot be undone.`,
+      confirmLabel: "Remove",
+    });
+    if (ok) {
+      deleteSettlement(id);
+      toast.success(`Removed ${formatAmount(amt)} from log`);
+    }
   };
 
   const handleToggleSettled = () => {

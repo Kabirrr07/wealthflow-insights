@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/useConfirm";
 import { EmiKpiCards } from "@/components/EmiKpiCards";
 import { EmiYearlyCharts } from "@/components/EmiYearlyCharts";
 import {
@@ -41,6 +42,7 @@ const EMI_COLORS = [
 
 export function EMIPage() {
   const { emis, addEMI, updateEMI, deleteEMI, transactions, formatAmount, currency } = useApp();
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<EMI | null>(null);
   const [showClosed, setShowClosed] = useState(false);
@@ -114,8 +116,13 @@ export function EMIPage() {
     setEditing(e);
     setIsModalOpen(true);
   };
-  const handleDelete = (e: EMI) => {
-    if (confirm(`Delete EMI "${e.name}"?`)) {
+  const handleDelete = async (e: EMI) => {
+    const ok = await confirm({
+      title: `Delete EMI "${e.name}"?`,
+      description: `This loan record and all its payment history will be permanently removed. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (ok) {
       deleteEMI(e.id);
       toast.success("EMI removed");
     }
@@ -320,6 +327,7 @@ export function EMIPage() {
       </div>
 
       <EMIDialog open={isModalOpen} onOpenChange={setIsModalOpen} editing={editing} />
+      {confirmDialog}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/useConfirm";
 import { PurchasesKpiCards } from "@/components/PurchasesKpiCards";
 
 const PURCHASE_COLORS = [
@@ -31,6 +32,7 @@ const PURCHASE_COLORS = [
 export function PurchasesPage() {
   const { purchases, addPurchase, updatePurchase, deletePurchase, transactions, formatAmount } =
     useApp();
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<Purchase | null>(null);
 
@@ -101,8 +103,13 @@ export function PurchasesPage() {
     setEditing(p);
     setIsModalOpen(true);
   };
-  const handleDelete = (p: Purchase) => {
-    if (confirm(`Delete purchase "${p.name}"?`)) {
+  const handleDelete = async (p: Purchase) => {
+    const ok = await confirm({
+      title: `Delete purchase "${p.name}"?`,
+      description: `This purchase record will be permanently removed. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (ok) {
       deletePurchase(p.id);
       toast.success("Purchase removed");
     }

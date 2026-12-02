@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { TransactionTable } from "@/components/TransactionTable";
+import { useConfirm } from "@/components/useConfirm";
 
 export const Route = createFileRoute("/incomes")({
   head: () => ({
@@ -54,6 +55,7 @@ type DatePeriod =
 type SortOption = "date_desc" | "date_asc" | "amount_desc" | "amount_asc" | "title_asc";
 
 function IncomesPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const {
     mode,
     transactions,
@@ -220,9 +222,14 @@ function IncomesPage() {
     setSelectedIds(next);
   };
 
-  const handleBulkDelete = () => {
+  const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
-    if (confirm(`Are you sure you want to delete ${selectedIds.size} transactions?`)) {
+    const ok = await confirm({
+      title: `Delete ${selectedIds.size} transactions?`,
+      description: `This will permanently remove ${selectedIds.size} selected ${selectedIds.size === 1 ? "transaction" : "transactions"} and their settlement logs. This action cannot be undone.`,
+      confirmLabel: "Delete all",
+    });
+    if (ok) {
       selectedIds.forEach((id) => deleteTransaction(id));
       setSelectedIds(new Set());
       toast.success("Transactions deleted successfully.");
@@ -612,9 +619,17 @@ function IncomesPage() {
             setEditingTransaction(tx);
             setIsAddModalOpen(true);
           }}
-          onDelete={(id) => {
-            deleteTransaction(id);
-            toast.success("Transaction deleted");
+          onDelete={async (id) => {
+            const tx = transactions.find((t) => t.id === id);
+            const ok = await confirm({
+              title: "Delete this transaction?",
+              description: `"${tx?.title ?? "This transaction"}" (${formatAmount(tx?.amount ?? 0)}) will be permanently removed along with any settlement log. This cannot be undone.`,
+              confirmLabel: "Delete",
+            });
+            if (ok) {
+              deleteTransaction(id);
+              toast.success("Transaction deleted");
+            }
           }}
           onSettleDebt={(id, settled) => settleDebt(id, settled)}
           onOpenAddModal={() => {
@@ -623,6 +638,7 @@ function IncomesPage() {
           }}
         />
       </div>
+      {confirmDialog}
     </div>
   );
 }

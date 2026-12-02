@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/useConfirm";
 
 const WEALTH_COLORS = [
   "#10b981",
@@ -48,6 +49,7 @@ export function WealthPage() {
   } = useApp();
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<WealthItem | null>(null);
 
@@ -83,8 +85,13 @@ export function WealthPage() {
     setEditingItem(item);
     setIsItemModalOpen(true);
   };
-  const handleDelete = (item: WealthItem) => {
-    if (confirm(`Delete "${item.name}"?`)) {
+  const handleDelete = async (item: WealthItem) => {
+    const ok = await confirm({
+      title: `Delete "${item.name}"?`,
+      description: `This wealth item will be permanently removed from your portfolio. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (ok) {
       deleteWealthItem(item.id);
       toast.success("Wealth item removed");
     }

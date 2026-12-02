@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/useConfirm";
 import {
   InvestmentFormDialog,
   ContributionDialog,
@@ -32,6 +33,7 @@ import {
 } from "./InvestmentDialogs";
 
 export function InvestmentsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const {
     investments,
     updateInvestment,
@@ -76,8 +78,13 @@ export function InvestmentsPage() {
     setEditingInv(inv);
     setIsInvModalOpen(true);
   };
-  const handleDeleteInv = (inv: Investment) => {
-    if (confirm(`Delete investment "${inv.name}"?`)) {
+  const handleDeleteInv = async (inv: Investment) => {
+    const ok = await confirm({
+      title: `Delete investment "${inv.name}"?`,
+      description: `This will permanently remove the investment along with all its contributions and returns. This cannot be undone.`,
+      confirmLabel: "Delete",
+    });
+    if (ok) {
       deleteInvestment(inv.id);
       toast.success("Investment removed");
       if (detailInv?.id === inv.id) setDetailInv(null);
@@ -530,7 +537,14 @@ export function InvestmentsPage() {
                             </div>
                           </div>
                           <button
-                            onClick={() => deleteContribution(detailInv.id, c.id)}
+                            onClick={async () => {
+                              const ok = await confirm({
+                                title: "Delete this contribution?",
+                                description: `This contribution of ${formatAmount(c.amount)} will be permanently removed from the investment. This cannot be undone.`,
+                                confirmLabel: "Delete",
+                              });
+                              if (ok) deleteContribution(detailInv.id, c.id);
+                            }}
                             className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-muted transition-colors shrink-0"
                             title="Delete contribution"
                           >
@@ -581,7 +595,14 @@ export function InvestmentsPage() {
                             </div>
                           </div>
                           <button
-                            onClick={() => deleteReturn(detailInv.id, r.id)}
+                            onClick={async () => {
+                              const ok = await confirm({
+                                title: "Delete this return?",
+                                description: `This return of ${formatAmount(r.amount)} will be permanently removed from the investment. This cannot be undone.`,
+                                confirmLabel: "Delete",
+                              });
+                              if (ok) deleteReturn(detailInv.id, r.id);
+                            }}
                             className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-muted transition-colors shrink-0"
                             title="Delete return"
                           >
@@ -619,6 +640,7 @@ export function InvestmentsPage() {
           )}
         </DialogContent>
       </Dialog>
+      {confirmDialog}
     </div>
   );
 }
