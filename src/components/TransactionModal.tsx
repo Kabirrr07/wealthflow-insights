@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useApp, type TransactionType, PAYMENT_METHODS } from "@/lib/store";
 import {
   Dialog,
@@ -40,6 +40,7 @@ export function TransactionModal() {
     mode,
     categories,
     currency,
+    transactions,
     addTransaction,
     updateTransaction,
   } = useApp();
@@ -90,6 +91,17 @@ export function TransactionModal() {
   }, [editingTransaction, isAddModalOpen]);
 
   const availableCategories = categories.filter((c) => c.mode === currentMode || c.mode === "both");
+
+  // Already-added contacts across every transaction — reused as a dropdown so
+  // the user can pick an existing counterparty instead of retyping it.
+  const existingContacts = useMemo(() => {
+    const set = new Set<string>();
+    transactions.forEach((t) => {
+      const name = t.counterparty?.trim();
+      if (name) set.add(name);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [transactions]);
 
   const handleClose = () => {
     setIsAddModalOpen(false);
@@ -340,21 +352,30 @@ export function TransactionModal() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="counterparty" className="text-xs font-semibold text-foreground">
-                {currentMode === "income"
-                  ? "Client / Source / Employer"
-                  : "Borrower / Lender / Bank"}
+                Borrower / Lender / Bank
               </Label>
-              <Input
-                id="counterparty"
-                placeholder={
-                  currentMode === "income"
-                    ? "e.g. Stripe, Upwork, Landlord"
-                    : "e.g. John Doe, Chase Bank"
-                }
-                value={counterparty}
-                onChange={(e) => setCounterparty(e.target.value)}
-                className="h-10 text-sm"
-              />
+              <div className="relative">
+                <User className="w-4 h-4 absolute left-3 top-3 text-muted-foreground pointer-events-none" />
+                <Input
+                  id="counterparty"
+                  list="contacts-list"
+                  placeholder="Select or type a contact"
+                  value={counterparty}
+                  onChange={(e) => setCounterparty(e.target.value)}
+                  className="h-10 text-sm pl-9"
+                />
+                <datalist id="contacts-list">
+                  {existingContacts.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </div>
+              {existingContacts.length > 0 && (
+                <p className="text-[10px] text-muted-foreground">
+                  {existingContacts.length} saved contact{existingContacts.length === 1 ? "" : "s"}{" "}
+                  available
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
