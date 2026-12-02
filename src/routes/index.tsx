@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useApp } from "@/lib/store";
 import {
@@ -101,14 +101,20 @@ export function DashboardPage() {
   const lastMonthYear = lastMonthDate.getFullYear();
   const lastMonth = lastMonthDate.getMonth();
 
-  const isCurrentMonthTx = (txDateStr: string) => {
-    const d = new Date(txDateStr);
-    return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
-  };
-  const isLastMonthTx = (txDateStr: string) => {
-    const d = new Date(txDateStr);
-    return d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth;
-  };
+  const isCurrentMonthTx = useCallback(
+    (txDateStr: string) => {
+      const d = new Date(txDateStr);
+      return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
+    },
+    [currentYear, currentMonth],
+  );
+  const isLastMonthTx = useCallback(
+    (txDateStr: string) => {
+      const d = new Date(txDateStr);
+      return d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth;
+    },
+    [lastMonthYear, lastMonth],
+  );
 
   const currentMonthReceived = useMemo(
     () =>

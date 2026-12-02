@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +53,12 @@ export function AllTransactionsModal({
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [flowFilter, setFlowFilter] = useState<"all" | "received" | "given">("all");
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
+  const [visibleCount, setVisibleCount] = useState(20);
+
+  // Reset incremental rendering when filters/search change or modal reopens
+  useEffect(() => {
+    if (open) setVisibleCount(20);
+  }, [open, search, selectedCategory, flowFilter]);
 
   // Extract unique categories present in these transactions
   const availableCategories = useMemo(() => {
@@ -199,7 +205,7 @@ export function AllTransactionsModal({
             </div>
           </DialogHeader>
 
-          {/* Scrollable card grid */}
+          {/* Scrollable card grid — incremental render for mobile speed */}
           <div className="flex-1 overflow-y-auto pr-1 py-3">
             {filtered.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground">
@@ -213,7 +219,7 @@ export function AllTransactionsModal({
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {filtered.map((tx) => {
+                {filtered.slice(0, visibleCount).map((tx) => {
                   const accent = categoryColorMap.get(tx.category) || "#3b82f6";
                   const sa = getSettledAmount ? getSettledAmount(tx.id) : 0;
                   const isReceived = tx.flowType === "received";
@@ -355,11 +361,23 @@ export function AllTransactionsModal({
                 })}
               </div>
             )}
+            {visibleCount < filtered.length && (
+              <div className="flex justify-center mt-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setVisibleCount((c) => c + 20)}
+                  className="text-xs h-8"
+                >
+                  Load more ({filtered.length - visibleCount} left)
+                </Button>
+              </div>
+            )}
           </div>
 
           <div className="pt-3 border-t border-border/60 flex items-center justify-between">
             <span className="text-xs text-muted-foreground">
-              Showing {filtered.length} of {transactions.length} records
+              Showing {Math.min(visibleCount, filtered.length)} of {transactions.length} records
             </span>
             <Button
               variant="outline"

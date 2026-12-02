@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useMemo, useCallback } from "react";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useApp } from "@/lib/store";
 import { TransactionModal } from "@/components/TransactionModal";
@@ -25,6 +25,7 @@ import {
   Users,
   MoreHorizontal,
   ChevronRight,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -36,13 +37,13 @@ interface NavItem {
   to: string;
   label: string;
   shortLabel?: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
   active: boolean;
   group: "primary" | "more";
   color?: string;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export const AppShell = ({ children }: AppShellProps) => {
   const { mode, toggleMode, setIsAddModalOpen, setEditingTransaction } = useApp();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
@@ -51,96 +52,109 @@ export function AppShell({ children }: AppShellProps) {
 
   const isIncome = mode === "income";
 
-  const navItems: NavItem[] = [
-    {
-      to: "/",
-      label: "Home",
-      icon: LayoutDashboard,
-      active: currentPath === "/",
-      group: "primary",
-    },
-    {
-      to: "/incomes",
-      label: isIncome ? "Incomes" : "Debts",
-      shortLabel: isIncome ? "Income" : "Debt",
-      icon: List,
-      active: currentPath.startsWith("/incomes"),
-      group: "primary",
-      color: isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400",
-    },
-    {
-      to: "/analytics",
-      label: "Insights",
-      shortLabel: "Stats",
-      icon: PieChart,
-      active: currentPath.startsWith("/analytics"),
-      group: "primary",
-      color: "text-amber-600 dark:text-amber-400",
-    },
-    {
-      to: "/wealth",
-      label: "Wealth",
-      icon: Gem,
-      active: currentPath.startsWith("/wealth"),
-      group: "more",
-      color: "text-emerald-600 dark:text-emerald-400",
-    },
-    {
-      to: "/contacts",
-      label: "Contacts",
-      shortLabel: "People",
-      icon: Users,
-      active: currentPath.startsWith("/contacts"),
-      group: "more",
-      color: "text-violet-600 dark:text-violet-400",
-    },
-    {
-      to: "/investments",
-      label: "Investments",
-      shortLabel: "Invest",
-      icon: PiggyBank,
-      active: currentPath.startsWith("/investments"),
-      group: "more",
-      color: "text-violet-600 dark:text-violet-400",
-    },
-    {
-      to: "/emis",
-      label: "EMIs",
-      icon: CreditCard,
-      active: currentPath.startsWith("/emis"),
-      group: "more",
-      color: "text-teal-600 dark:text-teal-400",
-    },
-    {
-      to: "/purchases",
-      label: "Purchases",
-      shortLabel: "Buys",
-      icon: ShoppingBag,
-      active: currentPath.startsWith("/purchases"),
-      group: "more",
-      color: "text-pink-600 dark:text-pink-400",
-    },
-    {
-      to: "/settings",
-      label: "Settings",
-      icon: Settings,
-      active: currentPath.startsWith("/settings"),
-      group: "more",
-      color: "text-slate-500 dark:text-slate-400",
-    },
-  ];
+  const navItems: NavItem[] = useMemo(
+    () => [
+      {
+        to: "/",
+        label: "Home",
+        icon: LayoutDashboard,
+        active: currentPath === "/",
+        group: "primary",
+      },
+      {
+        to: "/incomes",
+        label: isIncome ? "Incomes" : "Debts",
+        shortLabel: isIncome ? "Income" : "Debt",
+        icon: List,
+        active: currentPath.startsWith("/incomes"),
+        group: "primary",
+        color: isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400",
+      },
+      {
+        to: "/analytics",
+        label: "Insights",
+        shortLabel: "Stats",
+        icon: PieChart,
+        active: currentPath.startsWith("/analytics"),
+        group: "primary",
+        color: "text-amber-600 dark:text-amber-400",
+      },
+      {
+        to: "/wealth",
+        label: "Wealth",
+        icon: Gem,
+        active: currentPath.startsWith("/wealth"),
+        group: "more",
+        color: "text-emerald-600 dark:text-emerald-400",
+      },
+      {
+        to: "/contacts",
+        label: "Contacts",
+        shortLabel: "People",
+        icon: Users,
+        active: currentPath.startsWith("/contacts"),
+        group: "more",
+        color: "text-violet-600 dark:text-violet-400",
+      },
+      {
+        to: "/investments",
+        label: "Investments",
+        shortLabel: "Invest",
+        icon: PiggyBank,
+        active: currentPath.startsWith("/investments"),
+        group: "more",
+        color: "text-violet-600 dark:text-violet-400",
+      },
+      {
+        to: "/emis",
+        label: "EMIs",
+        icon: CreditCard,
+        active: currentPath.startsWith("/emis"),
+        group: "more",
+        color: "text-teal-600 dark:text-teal-400",
+      },
+      {
+        to: "/purchases",
+        label: "Purchases",
+        shortLabel: "Buys",
+        icon: ShoppingBag,
+        active: currentPath.startsWith("/purchases"),
+        group: "more",
+        color: "text-pink-600 dark:text-pink-400",
+      },
+      {
+        to: "/settings",
+        label: "Settings",
+        icon: Settings,
+        active: currentPath.startsWith("/settings"),
+        group: "more",
+        color: "text-slate-500 dark:text-slate-400",
+      },
+    ],
+    [currentPath, isIncome],
+  );
 
-  const primaryItems = navItems.filter((n) => n.group === "primary");
-  const moreItems = navItems.filter((n) => n.group === "more");
-  const anyMoreActive = moreItems.some((n) => n.active);
+  const primaryItems = useMemo(() => navItems.filter((n) => n.group === "primary"), [navItems]);
+  const moreItems = useMemo(() => navItems.filter((n) => n.group === "more"), [navItems]);
+  const anyMoreActive = useMemo(() => moreItems.some((n) => n.active), [moreItems]);
 
-  // Desktop nav items = all
-  const desktopItems = navItems;
+  const go = useCallback(
+    (to: string) => {
+      setMoreOpen(false);
+      navigate({ to });
+    },
+    [navigate],
+  );
 
-  const go = (to: string) => {
-    setMoreOpen(false);
-    navigate({ to });
-  };
+  const openAdd = useCallback(() => {
+    setEditingTransaction(null);
+    setIsAddModalOpen(true);
+  }, [setEditingTransaction, setIsAddModalOpen]);
+
+  const accentColor = isIncome ? "bg-blue-600" : "bg-rose-600";
+  const accentText = isIncome
+    ? "text-blue-600 dark:text-blue-400"
+    : "text-rose-600 dark:text-rose-400";
 
   return (
     <div className="flex flex-col h-screen bg-background md:flex-row overflow-hidden">
@@ -149,16 +163,12 @@ export function AppShell({ children }: AppShellProps) {
         <div className="p-6 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <div
-              className={`p-2.5 rounded-xl transition-all shadow-sm ${
-                isIncome
-                  ? "bg-blue-600 text-white group-hover:bg-blue-700"
-                  : "bg-rose-600 text-white group-hover:bg-rose-700"
-              }`}
+              className={`p-2.5 rounded-xl transition-all shadow-sm ${accentColor} text-white group-hover:opacity-90`}
             >
               <Wallet className="w-5 h-5 transition-transform group-hover:scale-110" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-foreground tracking-tight flex items-center gap-1.5">
+              <h1 className="text-lg font-bold text-foreground tracking-tight">
                 {isIncome ? "IncomeTracker" : "DebtTracker"}
               </h1>
               <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider block">
@@ -171,11 +181,7 @@ export function AppShell({ children }: AppShellProps) {
         <div className="px-4 mb-2">
           <button
             onClick={toggleMode}
-            className={`w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all border shadow-xs ${
-              isIncome
-                ? "bg-muted/70 text-foreground hover:bg-muted border-border hover:border-blue-400"
-                : "bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 border-rose-300 dark:border-rose-800"
-            }`}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all border shadow-xs bg-muted/70 text-foreground hover:bg-muted border-border hover:border-blue-400"
           >
             <ArrowRightLeft className="w-4 h-4" />
             <span>Switch to {isIncome ? "Debt" : "Income"}</span>
@@ -184,23 +190,16 @@ export function AppShell({ children }: AppShellProps) {
 
         <div className="px-4 mb-4">
           <Button
-            onClick={() => {
-              setEditingTransaction(null);
-              setIsAddModalOpen(true);
-            }}
-            className={`w-full font-medium shadow-sm transition-all ${
-              isIncome
-                ? "bg-blue-600 hover:bg-blue-700 text-white"
-                : "bg-rose-600 hover:bg-rose-700 text-white"
-            }`}
+            onClick={openAdd}
+            className={`w-full font-medium shadow-sm transition-all ${accentColor} hover:opacity-90 text-white`}
           >
             <Plus className="w-4 h-4 mr-2" />
             Add {isIncome ? "Income" : "Debt"}
           </Button>
         </div>
 
-        <nav className="flex-1 px-3 space-y-1.5 py-2">
-          {desktopItems.map((item) => {
+        <nav className="flex-1 px-3 space-y-1.5 py-2 overflow-y-auto">
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link
@@ -208,15 +207,11 @@ export function AppShell({ children }: AppShellProps) {
                 to={item.to}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   item.active
-                    ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold shadow-xs"
+                    ? `${accentText} bg-blue-50 dark:bg-blue-950/60 font-semibold shadow-xs`
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`}
               >
-                <Icon
-                  className={`w-4 h-4 ${
-                    item.active ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground"
-                  }`}
-                />
+                <Icon className={`w-4 h-4 ${item.active ? accentText : "text-muted-foreground"}`} />
                 <span>{item.label}</span>
               </Link>
             );
@@ -237,14 +232,12 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pb-2 md:pb-8 flex flex-col">
+      <main className="flex-1 overflow-y-auto flex flex-col overscroll-contain">
         {/* Mobile header — compact, single row */}
         <header className="md:hidden sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-border">
           <div className="flex items-center justify-between px-4 py-2.5">
             <Link to="/" className="flex items-center gap-2">
-              <div
-                className={`p-1.5 rounded-lg text-white ${isIncome ? "bg-blue-600" : "bg-rose-600"}`}
-              >
+              <div className={`p-1.5 rounded-lg text-white ${accentColor}`}>
                 <Wallet className="w-4 h-4" />
               </div>
               <span className="text-sm font-bold text-foreground">
@@ -254,20 +247,15 @@ export function AppShell({ children }: AppShellProps) {
             <div className="flex items-center gap-1.5">
               <button
                 onClick={toggleMode}
-                className="text-[11px] px-2 py-1.5 rounded-lg border border-border font-medium bg-muted/50 flex items-center gap-1"
+                className="text-[11px] px-2 py-1.5 rounded-lg border border-border font-medium bg-muted/50 flex items-center gap-1 active:scale-95 transition-transform"
                 aria-label="Switch mode"
               >
                 <ArrowRightLeft className="w-3 h-3" />
                 <span>{isIncome ? "Debt" : "Income"}</span>
               </button>
               <button
-                onClick={() => {
-                  setEditingTransaction(null);
-                  setIsAddModalOpen(true);
-                }}
-                className={`p-2 rounded-lg text-white shadow-xs ${
-                  isIncome ? "bg-blue-600" : "bg-rose-600"
-                }`}
+                onClick={openAdd}
+                className={`p-2 rounded-lg text-white shadow-xs ${accentColor} active:scale-95 transition-transform`}
                 aria-label="Add transaction"
               >
                 <Plus className="w-4 h-4" />
@@ -282,23 +270,20 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </main>
 
-      {/* Mobile Bottom Nav — 5 slots: Home, Income/Debt, Insights, Add (FAB-like), More */}
+      {/* Mobile Bottom Nav — 3 primary + More (clean, fast) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-stretch h-14">
+        <div className="flex items-stretch h-14 max-w-md mx-auto">
           {primaryItems.map((item) => {
             const Icon = item.icon;
-            const colorClass =
-              item.color ??
-              (isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400");
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
-                  item.active ? colorClass : "text-muted-foreground"
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors active:scale-95 ${
+                  item.active ? (item.color ?? accentText) : "text-muted-foreground"
                 }`}
               >
-                <Icon className="w-[20px] h-[20px] shrink-0" />
+                <Icon className="w-5 h-5 shrink-0" />
                 <span className="leading-tight">{item.shortLabel ?? item.label}</span>
               </Link>
             );
@@ -307,11 +292,11 @@ export function AppShell({ children }: AppShellProps) {
           {/* More button */}
           <button
             onClick={() => setMoreOpen(true)}
-            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors active:scale-95 ${
               anyMoreActive ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
             }`}
           >
-            <MoreHorizontal className="w-[20px] h-[20px] shrink-0" />
+            <MoreHorizontal className="w-5 h-5 shrink-0" />
             <span className="leading-tight">More</span>
           </button>
         </div>
@@ -333,7 +318,7 @@ export function AppShell({ children }: AppShellProps) {
                 <button
                   key={item.to}
                   onClick={() => go(item.to)}
-                  className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors ${
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors active:scale-[0.98] ${
                     item.active
                       ? "border-amber-300 bg-amber-50/60 dark:bg-amber-950/30"
                       : "border-border bg-card hover:bg-muted/50"
@@ -358,4 +343,4 @@ export function AppShell({ children }: AppShellProps) {
       <TransactionModal />
     </div>
   );
-}
+};
