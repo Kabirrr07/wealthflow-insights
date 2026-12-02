@@ -2,7 +2,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Transaction } from "@/lib/store";
 import { SettlementDialog } from "@/components/SettlementDialog";
-import { HandCoins } from "lucide-react";
+import {
+  HandCoins,
+  CheckCircle2,
+  Pencil,
+  Calendar,
+  User,
+  CreditCard,
+  Tag,
+  ArrowUpRight,
+  ArrowDownLeft,
+} from "lucide-react";
 
 interface RecentByCategoryProps {
   transactions: Transaction[];
@@ -26,21 +36,7 @@ export function RecentByCategory({
   const isIncome = mode === "income";
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
 
-  // Group entries by category, sorted by category total descending.
-  const groups = new Map<string, Transaction[]>();
-  transactions.forEach((t) => {
-    const arr = groups.get(t.category) ?? [];
-    arr.push(t);
-    groups.set(t.category, arr);
-  });
-  const grouped = Array.from(groups.entries()).sort((a, b) => {
-    const sumA = a[1].reduce((s, t) => s + t.amount, 0);
-    const sumB = b[1].reduce((s, t) => s + t.amount, 0);
-    return sumB - sumA;
-  });
-
   // Deterministic color for names without a preset category color
-  // (debt mode groups by contact, which has no preset color).
   const colorForName = (name: string): string => {
     const preset = categoryColorMap.get(name);
     if (preset) return preset;
@@ -50,146 +46,155 @@ export function RecentByCategory({
     return `hsl(${hue}, 65%, 55%)`;
   };
 
+  const sorted = [...transactions].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+  );
+
   return (
     <>
-      <div className="p-4 sm:p-6 space-y-6">
-        {grouped.map(([catName, items]) => {
-          const catColor = colorForName(catName);
-          const catTotal = items.reduce((s, t) => s + t.amount, 0);
+      <div className="p-3 sm:p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {sorted.map((tx) => {
+            const accent = colorForName(tx.category);
+            const sa = getSettledAmount ? getSettledAmount(tx.id) : 0;
+            const isReceived = tx.flowType === "received";
+            const positive = isIncome ? isReceived : !isReceived;
 
-          return (
-            <div key={catName} className="space-y-3">
-              {/* Category Header — clean dot, bold name, count badge, total on right */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: catColor }}
-                  />
-                  <h4 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
-                    {catName}
-                  </h4>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-muted/80 text-muted-foreground">
-                    {items.length}
-                  </span>
-                </div>
-                <span className="text-xs sm:text-sm font-semibold text-muted-foreground tabular-nums">
-                  {formatAmount(catTotal)}
-                </span>
-              </div>
+            return (
+              <div
+                key={tx.id}
+                className="group relative rounded-2xl border border-border bg-card p-3.5 shadow-xs hover:shadow-md hover:border-primary/40 transition-all duration-200 overflow-hidden"
+              >
+                {/* Left accent bar */}
+                <span
+                  className="absolute left-0 top-3 bottom-3 w-1 rounded-r-full"
+                  style={{ backgroundColor: accent }}
+                />
 
-              {/* Transactions list under category — with left accent line matching reference */}
-              <div className="space-y-2 pl-3 border-l-2 border-border/70 ml-1">
-                {items.map((tx) => {
-                  const sa = getSettledAmount ? getSettledAmount(tx.id) : 0;
-                  return (
+                <div className="flex items-start justify-between gap-2 pl-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      key={tx.id}
-                      className="flex items-center justify-between gap-3 py-1.5 px-2 rounded-lg hover:bg-muted/30 transition-colors group"
+                      className={`shrink-0 w-9 h-9 rounded-xl flex items-center justify-center ${
+                        positive
+                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                      }`}
                     >
-                      {/* Left: Title + subtitle info */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm sm:text-base font-semibold text-foreground truncate max-w-[200px] sm:max-w-md">
-                            {tx.title}
-                          </span>
-                          {tx.isSettled && (
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
-                              Settled
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5 flex-wrap">
-                          <span>{tx.date}</span>
-                          {tx.counterparty && (
-                            <>
-                              <span>•</span>
-                              <span className="font-medium text-foreground/80 truncate max-w-[140px]">
-                                {tx.counterparty}
-                              </span>
-                            </>
-                          )}
-                          {tx.paymentMethod && (
-                            <>
-                              <span>•</span>
-                              <span className="truncate max-w-[120px]">{tx.paymentMethod}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {tx.notes && (
-                          <p className="text-xs text-muted-foreground italic mt-0.5 truncate max-w-full">
-                            &ldquo;{tx.notes}&rdquo;
-                          </p>
-                        )}
-
-                        {tx.tags && tx.tags.length > 0 && (
-                          <div className="flex items-center gap-1 mt-1 flex-wrap">
-                            {tx.tags.map((tag) => (
-                              <span
-                                key={tag}
-                                className="text-[10px] px-1.5 py-0.2 rounded bg-muted text-muted-foreground font-medium"
-                              >
-                                #{tag}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Right: Green / red bold amount + Edit button */}
-                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                        <span
-                          className={`text-sm sm:text-base font-extrabold tabular-nums whitespace-nowrap ${
-                            tx.flowType === "received"
-                              ? isIncome
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
-                              : "text-blue-600 dark:text-blue-400"
-                          }`}
-                        >
-                          {tx.flowType === "received" ? "+" : "-"}
-                          {formatAmount(tx.amount)}
-                        </span>
-
-                        {mode === "debt" && (
-                          <>
-                            <button
-                              onClick={() => setSettleTarget(tx)}
-                              className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300 flex items-center gap-1 cursor-pointer"
-                              title="Partial settlement log"
-                            >
-                              <HandCoins className="w-3 h-3" />
-                              <span className="hidden sm:inline">
-                                {sa <= 0 ? "Settle" : tx.isSettled ? "Done" : formatAmount(sa)}
-                              </span>
-                            </button>
-                            <button
-                              onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
-                              className="text-[10px] font-semibold px-2 py-1 rounded border border-border text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
-                            >
-                              {tx.isSettled ? "Reopen" : "Full"}
-                            </button>
-                          </>
-                        )}
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onEdit(tx)}
-                          className="text-xs text-muted-foreground hover:text-foreground h-7 px-2 font-medium cursor-pointer"
-                        >
-                          Edit
-                        </Button>
-                      </div>
+                      {positive ? (
+                        <ArrowDownLeft className="w-4 h-4" />
+                      ) : (
+                        <ArrowUpRight className="w-4 h-4" />
+                      )}
                     </div>
-                  );
-                })}
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-foreground truncate max-w-[160px] sm:max-w-[220px]">
+                        {tx.title}
+                      </p>
+                      <p className="text-[11px] font-medium text-muted-foreground truncate max-w-[160px] sm:max-w-[220px]">
+                        {tx.category}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <p
+                      className={`text-base font-extrabold tabular-nums whitespace-nowrap ${
+                        positive
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-rose-600 dark:text-rose-400"
+                      }`}
+                    >
+                      {positive ? "+" : "-"}
+                      {formatAmount(tx.amount)}
+                    </p>
+                    {mode === "debt" && sa > 0 && (
+                      <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                        settled {formatAmount(sa)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Meta row */}
+                <div className="flex items-center gap-2.5 flex-wrap mt-2.5 pl-2 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {tx.date}
+                  </span>
+                  {tx.counterparty && (
+                    <span className="inline-flex items-center gap-1 min-w-0">
+                      <User className="w-3 h-3 shrink-0" />
+                      <span className="truncate max-w-[100px]">{tx.counterparty}</span>
+                    </span>
+                  )}
+                  {tx.paymentMethod && (
+                    <span className="inline-flex items-center gap-1">
+                      <CreditCard className="w-3 h-3" />
+                      {tx.paymentMethod}
+                    </span>
+                  )}
+                  {tx.isSettled && (
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="w-3 h-3" />
+                      Settled
+                    </span>
+                  )}
+                </div>
+
+                {tx.notes && (
+                  <p className="text-[11px] text-muted-foreground italic mt-1.5 pl-2 truncate">
+                    &ldquo;{tx.notes}&rdquo;
+                  </p>
+                )}
+
+                {tx.tags && tx.tags.length > 0 && (
+                  <div className="flex items-center gap-1 mt-1.5 pl-2 flex-wrap">
+                    {tx.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium"
+                      >
+                        <Tag className="w-2.5 h-2.5 mr-0.5" />
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center gap-1.5 mt-2.5 pl-2">
+                  {mode === "debt" && (
+                    <>
+                      <button
+                        onClick={() => setSettleTarget(tx)}
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-300 flex items-center gap-1 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
+                        title="Partial settlement log"
+                      >
+                        <HandCoins className="w-3 h-3" />
+                        {sa <= 0 ? "Settle" : "Log"}
+                      </button>
+                      <button
+                        onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
+                        className="text-[10px] font-semibold px-2 py-1 rounded-lg border border-border text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
+                      >
+                        {tx.isSettled ? "Reopen" : "Full"}
+                      </button>
+                    </>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onEdit(tx)}
+                    className="text-[10px] text-muted-foreground hover:text-foreground h-7 px-2 font-medium cursor-pointer ml-auto"
+                  >
+                    <Pencil className="w-3 h-3 mr-1" />
+                    Edit
+                  </Button>
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
       <SettlementDialog
