@@ -96,6 +96,7 @@ interface AppContextType {
   deletePurchase: (id: string) => void;
   addSettlement: (s: Omit<Settlement, "id" | "createdAt">) => void;
   deleteSettlement: (id: string) => void;
+  clearSettlementsForTransaction: (transactionId: string) => void;
   getSettlements: (transactionId: string) => Settlement[];
   getSettledAmount: (transactionId: string) => number;
   resetToSampleData: () => void;
@@ -400,6 +401,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
   };
+  const clearSettlementsForTransaction = (transactionId: string) => {
+    saveSettlements(settlements.filter((s) => s.transactionId !== transactionId));
+  };
   const getSettlements = (transactionId: string) =>
     settlements
       .filter((s) => s.transactionId === transactionId)
@@ -537,6 +541,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deletePurchase,
         addSettlement,
         deleteSettlement,
+        clearSettlementsForTransaction,
         getSettlements,
         getSettledAmount,
         resetToSampleData,

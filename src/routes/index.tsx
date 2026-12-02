@@ -150,23 +150,25 @@ export function DashboardPage() {
     100,
   );
 
+  // Net remaining debt = gross amount minus any logged payments, only for
+  // records not fully settled. This is what you still owe / are still owed.
   const totalBorrowedOwed = useMemo(
     () =>
       modeTx
         .filter((t) => t.flowType === "received" && !t.isSettled)
-        .reduce((sum, t) => sum + t.amount, 0),
-    [modeTx],
+        .reduce((sum, t) => sum + Math.max(0, t.amount - getSettledAmount(t.id)), 0),
+    [modeTx, getSettledAmount],
   );
   const totalLentReceivable = useMemo(
     () =>
       modeTx
         .filter((t) => t.flowType === "given" && !t.isSettled)
-        .reduce((sum, t) => sum + t.amount, 0),
-    [modeTx],
+        .reduce((sum, t) => sum + Math.max(0, t.amount - getSettledAmount(t.id)), 0),
+    [modeTx, getSettledAmount],
   );
   const totalSettledDebt = useMemo(
-    () => modeTx.filter((t) => t.isSettled).reduce((sum, t) => sum + t.amount, 0),
-    [modeTx],
+    () => modeTx.reduce((sum, t) => sum + getSettledAmount(t.id), 0),
+    [modeTx, getSettledAmount],
   );
 
   const averageTicket = useMemo(() => {
@@ -255,31 +257,25 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Hero KPI — single prominent card */}
-      <div
-        className={`rounded-2xl shadow-md p-5 sm:p-6 text-white relative overflow-hidden ${
-          isIncome
-            ? "bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800"
-            : "bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900"
-        }`}
-      >
-        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="flex items-start justify-between mb-3 relative">
-          <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-            {isIncome ? <TrendingUp className="w-6 h-6" /> : <ArrowDownLeft className="w-6 h-6" />}
+      {isIncome ? (
+        /* Income hero — single prominent card */
+        <div className="rounded-2xl shadow-md p-5 sm:p-6 text-white relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800">
+          <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+          <div className="flex items-start justify-between mb-3 relative">
+            <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+              <TrendingUp className="w-6 h-6" />
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
+              Current Month
+            </span>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
-            {isIncome ? "Current Month" : "Active Liabilities"}
-          </span>
-        </div>
-        <p className="text-sm text-white/80 font-medium">{heroLabel}</p>
-        <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
-          {formatAmount(heroValue)}
-        </h3>
-        <p className="text-xs sm:text-sm text-white/80 mt-2">{heroSub}</p>
+          <p className="text-sm text-white/80 font-medium">{heroLabel}</p>
+          <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+            {formatAmount(heroValue)}
+          </h3>
+          <p className="text-xs sm:text-sm text-white/80 mt-2">{heroSub}</p>
 
-        {/* Goal progress bar (income mode) */}
-        {isIncome && (
+          {/* Goal progress bar */}
           <div className="mt-4 pt-3 border-t border-white/15">
             <div className="flex items-center justify-between text-xs text-white/80 mb-1.5">
               <span>Monthly goal</span>
@@ -296,8 +292,53 @@ export function DashboardPage() {
               <span>Target {formatAmount(monthlyIncomeGoal)}</span>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        /* Debt hero — two distinct cards: Borrowed (I owe) and Lent (I'm owed) */
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          {/* Borrowed — I owe */}
+          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900">
+            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="flex items-start justify-between mb-3 relative">
+              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+                <ArrowDownLeft className="w-6 h-6" />
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/15">
+                I Owe
+              </span>
+            </div>
+            <p className="text-sm text-white/80 font-medium">Borrowed — still to repay</p>
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+              {formatAmount(totalBorrowedOwed)}
+            </h3>
+            <p className="text-xs text-white/80 mt-2">
+              {modeTx.filter((t) => t.flowType === "received" && !t.isSettled).length} active
+              liabilities
+            </p>
+          </div>
+
+          {/* Lent — I'm owed */}
+          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
+            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="flex items-start justify-between mb-3 relative">
+              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+                <ArrowUpRight className="w-6 h-6" />
+              </div>
+              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/15">
+                I'm Owed
+              </span>
+            </div>
+            <p className="text-sm text-white/80 font-medium">Lent — still to collect</p>
+            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
+              {formatAmount(totalLentReceivable)}
+            </h3>
+            <p className="text-xs text-white/80 mt-2">
+              {modeTx.filter((t) => t.flowType === "given" && !t.isSettled).length} pending
+              receivables
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Horizontal scroll insight cards — snap carousel */}
       <div className="-mx-3 sm:mx-0">

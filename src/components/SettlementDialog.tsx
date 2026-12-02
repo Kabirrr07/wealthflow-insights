@@ -27,6 +27,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     currency,
     addSettlement,
     deleteSettlement,
+    clearSettlementsForTransaction,
     getSettlements,
     getSettledAmount,
     settleDebt,
@@ -91,9 +92,38 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     }
   };
 
-  const handleToggleSettled = () => {
-    settleDebt(transaction.id, !isFullySettled);
-    toast.success(isFullySettled ? "Reopened record" : "Marked as fully paid");
+  const handleToggleSettled = async () => {
+    if (isFullySettled) {
+      // Reopen: clear all payment logs for this transaction and unsettle.
+      const ok = await confirm({
+        title: "Reopen this record?",
+        description:
+          "All logged payments for this record will be removed and the full amount will become due again. This cannot be undone.",
+        confirmLabel: "Reopen",
+      });
+      if (!ok) return;
+      clearSettlementsForTransaction(transaction.id);
+      settleDebt(transaction.id, false);
+      toast.success("Reopened record — payment history cleared");
+    } else {
+      // Mark fully paid: log a payment entry for the remaining amount so the
+      // payment history reflects the full settlement, then mark settled.
+      const remainingToLog = Math.max(0, transaction.amount - settledAmount);
+      if (remainingToLog > 0) {
+        addSettlement({
+          transactionId: transaction.id,
+          amount: remainingToLog,
+          date: new Date().toISOString().split("T")[0]!,
+          note: "Marked as fully paid",
+        });
+      }
+      settleDebt(transaction.id, true);
+      toast.success(
+        isLent
+          ? `${formatAmount(transaction.amount)} fully received`
+          : `${formatAmount(transaction.amount)} fully paid`,
+      );
+    }
   };
 
   return (
