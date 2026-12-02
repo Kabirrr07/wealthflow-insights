@@ -1,6 +1,16 @@
 import { useState, useMemo } from "react";
 import { useApp, type WealthItem } from "@/lib/store";
-import { Plus, Gem, Edit2, Trash2, Wallet, TrendingUp, Layers, Coins } from "lucide-react";
+import {
+  Plus,
+  Gem,
+  Edit2,
+  Trash2,
+  Wallet,
+  TrendingUp,
+  Layers,
+  Coins,
+  HandCoins,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,6 +56,8 @@ export function WealthPage() {
     deleteWealthCategory,
     formatAmount,
     currency,
+    transactions,
+    getSettledAmount,
   } = useApp();
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -54,6 +66,22 @@ export function WealthPage() {
   const [editingItem, setEditingItem] = useState<WealthItem | null>(null);
 
   const totalWealth = useMemo(() => wealthItems.reduce((s, i) => s + i.amount, 0), [wealthItems]);
+
+  // Outstanding lent amount: money lent out (debt mode, "given" flow) that is
+  // still owed back to you (amount minus any settlements received).
+  const lentOutstanding = useMemo(() => {
+    return transactions
+      .filter((t) => t.mode === "debt" && t.flowType === "given")
+      .reduce((sum, t) => sum + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
+  }, [transactions, getSettledAmount]);
+
+  const lentCount = useMemo(
+    () => transactions.filter((t) => t.mode === "debt" && t.flowType === "given").length,
+    [transactions],
+  );
+
+  // Net wealth includes assets + outstanding money lent to others.
+  const netWealth = totalWealth + lentOutstanding;
 
   const byCategory = useMemo(() => {
     const map = new Map<string, number>();
@@ -129,22 +157,53 @@ export function WealthPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-3">
-        <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 relative overflow-hidden group">
+      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl shadow-md border-0 p-6 text-white bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 relative overflow-hidden group sm:col-span-2 lg:col-span-2">
           <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
           <div className="flex items-center justify-between mb-4">
             <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
               <Wallet className="w-6 h-6 text-white" />
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-emerald-100 bg-emerald-900/40 border border-white/15">
-              Total
+              Net Worth
             </span>
           </div>
           <p className="text-sm mb-1 text-emerald-100 font-medium">Net Wealth</p>
-          <h3 className="text-3xl font-extrabold tracking-tight">{formatAmount(totalWealth)}</h3>
+          <h3 className="text-3xl font-extrabold tracking-tight">{formatAmount(netWealth)}</h3>
           <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-emerald-100">
-            <span>Across {wealthItems.length} assets</span>
+            <span className="flex items-center gap-3">
+              <span className="flex items-center gap-1">
+                <Gem className="w-3 h-3" />
+                {formatAmount(totalWealth)}
+              </span>
+              {lentOutstanding > 0 && (
+                <span className="flex items-center gap-1">
+                  <HandCoins className="w-3 h-3" />+{formatAmount(lentOutstanding)}
+                </span>
+              )}
+            </span>
             <span className="font-semibold">{currency.code}</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
+          <div className="flex items-center justify-between mb-4">
+            <div className="p-2.5 bg-amber-500/10 rounded-xl">
+              <HandCoins className="w-6 h-6 text-amber-600 dark:text-amber-400" />
+            </div>
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-full">
+              Receivable
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground mb-1 font-medium">Lent Out</p>
+          <h3 className="text-xl font-extrabold text-foreground tracking-tight">
+            {formatAmount(lentOutstanding)}
+          </h3>
+          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              {lentCount} active loan{lentCount === 1 ? "" : "s"}
+            </span>
+            <span>Outstanding</span>
           </div>
         </div>
 
@@ -166,7 +225,10 @@ export function WealthPage() {
             <span>{wealthCategories.length} categories</span>
           </div>
         </div>
+      </div>
 
+      {/* Largest asset — full width row */}
+      <div className="grid gap-3 sm:gap-4 grid-cols-1">
         <div className="rounded-2xl shadow-xs p-6 bg-card border border-border">
           <div className="flex items-center justify-between mb-4">
             <div className="p-2.5 bg-violet-500/10 rounded-xl">
