@@ -22,6 +22,7 @@ import {
   Gem,
   CreditCard,
   ShoppingBag,
+  Users,
   MoreHorizontal,
   ChevronRight,
 } from "lucide-react";
@@ -83,6 +84,15 @@ export function AppShell({ children }: AppShellProps) {
       active: currentPath.startsWith("/wealth"),
       group: "more",
       color: "text-emerald-600 dark:text-emerald-400",
+    },
+    {
+      to: "/contacts",
+      label: "Contacts",
+      shortLabel: "People",
+      icon: Users,
+      active: currentPath.startsWith("/contacts"),
+      group: "more",
+      color: "text-violet-600 dark:text-violet-400",
     },
     {
       to: "/investments",
