@@ -142,3 +142,19 @@
     color: var(--color-foreground);
   }
 }
+
+/* Route transition — gentle fade/slide for content swaps */
+@keyframes route-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility route-enter {
+  animation: route-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

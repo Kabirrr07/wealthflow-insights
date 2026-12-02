@@ -80,8 +80,21 @@ function AnalyticsPage() {
   const [maxAmount, setMaxAmount] = useState<string>("");
   const [settlementFilter, setSettlementFilter] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
+  // Debt sub-view: split Borrowed vs Lent insights.
+  const [debtView, setDebtView] = useState<"borrowed" | "lent">("borrowed");
 
-  const modeTx = useMemo(() => transactions.filter((t) => t.mode === mode), [transactions, mode]);
+  const modeTx = useMemo(() => {
+    let list = transactions.filter((t) => t.mode === mode);
+    if (!isIncome) {
+      list = list.filter((t) =>
+        debtView === "borrowed" ? t.flowType === "received" : t.flowType === "given",
+      );
+    }
+    return list;
+  }, [transactions, mode, isIncome, debtView]);
+
+  // Label reflecting the active debt sub-view.
+  const subjectLabel = isIncome ? "Income" : debtView === "borrowed" ? "Borrowed" : "Lent";
 
   const applyExtra = (list: typeof modeTx) => {
     let l = list;
@@ -283,13 +296,43 @@ function AnalyticsPage() {
       <div className="flex flex-col gap-3">
         <div>
           <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
-            {isIncome ? "Income Analytics" : "Debt Analytics"}
+            {isIncome
+              ? "Income Analytics"
+              : debtView === "borrowed"
+                ? "Borrowed Analytics"
+                : "Lent Analytics"}
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 hidden sm:block">
             Visualize velocity, category distribution and historical trends. Tap a chart bar to
             drill into a month.
           </p>
         </div>
+
+        {/* Debt sub-view toggle — Borrowed vs Lent */}
+        {!isIncome && (
+          <div className="inline-flex p-1 rounded-xl border border-border bg-muted/40 w-full sm:w-auto">
+            <button
+              onClick={() => setDebtView("borrowed")}
+              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
+                debtView === "borrowed"
+                  ? "bg-rose-600 text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Borrowed
+            </button>
+            <button
+              onClick={() => setDebtView("lent")}
+              className={`flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all ${
+                debtView === "lent"
+                  ? "bg-emerald-600 text-white shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Lent
+            </button>
+          </div>
+        )}
 
         {/* Period Pills - horizontally scrollable on mobile */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -476,6 +519,7 @@ function AnalyticsPage() {
       {/* KPI Cards */}
       <AnalyticsKpiCards
         isIncome={isIncome}
+        subjectLabel={subjectLabel}
         totalAmount={totalAmount}
         filteredCount={filteredTx.length}
         periodLabel={periods.find((p) => p.key === period)?.label ?? "All"}

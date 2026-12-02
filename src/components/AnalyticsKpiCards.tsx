@@ -2,6 +2,7 @@ import { HintCard, HintLine } from "@/components/HintCard";
 
 interface AnalyticsKpiCardsProps {
   isIncome: boolean;
+  subjectLabel: string;
   totalAmount: number;
   filteredCount: number;
   periodLabel: string;
@@ -13,6 +14,7 @@ interface AnalyticsKpiCardsProps {
 
 export function AnalyticsKpiCards({
   isIncome,
+  subjectLabel,
   totalAmount,
   filteredCount,
   periodLabel,
@@ -27,7 +29,7 @@ export function AnalyticsKpiCards({
         hint={
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">
-              Total {isIncome ? "Income" : "Debt"} for the selected period
+              Total {subjectLabel} for the selected period
             </p>
             <HintLine label="Period" value={periodLabel} />
             <HintLine label="Records matched" value={filteredCount} />
@@ -41,7 +43,7 @@ export function AnalyticsKpiCards({
       >
         <div className="rounded-2xl shadow-xs border p-6 bg-blue-50/80 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/50">
           <p className="text-sm font-medium mb-1 text-blue-600 dark:text-blue-400">
-            Total {isIncome ? "Income" : "Debt"}
+            Total {subjectLabel}
           </p>
           <h3 className="text-2xl sm:text-3xl font-extrabold text-blue-950 dark:text-blue-100 tracking-tight">
             {formatAmount(totalAmount)}
@@ -56,7 +58,7 @@ export function AnalyticsKpiCards({
         hint={
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">
-              Average monthly {isIncome ? "income" : "debt"}
+              Average monthly {subjectLabel.toLowerCase()}
             </p>
             <HintLine label="Formula" value="Σ all-time amount ÷ active months" />
             <HintLine label="Active months" value={activeMonths} />
@@ -102,7 +104,7 @@ export function AnalyticsKpiCards({
       >
         <div className="rounded-2xl shadow-xs border p-6 bg-purple-50/80 dark:bg-purple-950/30 border-purple-200 dark:border-purple-900/50">
           <p className="text-sm font-medium mb-1 text-purple-600 dark:text-purple-400">
-            Highest {isIncome ? "Income" : "Debt"} Month
+            Highest {subjectLabel} Month
           </p>
           <h3 className="text-2xl sm:text-3xl font-extrabold text-purple-950 dark:text-purple-100 tracking-tight">
             {highestTx ? formatAmount(highestTx.amount) : formatAmount(0)}

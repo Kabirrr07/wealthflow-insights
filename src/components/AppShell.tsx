@@ -275,7 +275,10 @@ export const AppShell = ({ children }: AppShellProps) => {
         </header>
 
         {/* Page Content — tighter mobile padding with bottom-nav clearance */}
-        <div className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1 pb-20 md:pb-8">
+        <div
+          key={currentPath}
+          className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1 pb-28 md:pb-10 scroll-pb-28 route-enter"
+        >
           {children}
         </div>
       </main>
