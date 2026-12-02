@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecentByCategory } from "@/components/RecentByCategory";
+import { AllTransactionsModal } from "@/components/AllTransactionsModal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -86,6 +87,7 @@ export function DashboardPage() {
     setEditingTransaction,
     monthlyIncomeGoal,
     settleDebt,
+    getSettledAmount,
   } = useApp();
 
   const isIncome = mode === "income";
@@ -181,10 +183,11 @@ export function DashboardPage() {
   }, [modeTx]);
 
   const [recentFilter, setRecentFilter] = useState<"all" | "received" | "given">("all");
+  const [isAllModalOpen, setIsAllModalOpen] = useState(false);
   const recentTransactions = useMemo(() => {
     let list = [...modeTx];
     if (recentFilter !== "all") list = list.filter((t) => t.flowType === recentFilter);
-    return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
+    return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 8);
   }, [modeTx, recentFilter]);
 
   const categoryColorMap = useMemo(() => {
@@ -437,13 +440,13 @@ export function DashboardPage() {
                 {isIncome ? "Given" : "Lent"}
               </button>
             </div>
-            <Link
-              to="/incomes"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center"
+            <button
+              onClick={() => setIsAllModalOpen(true)}
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center cursor-pointer transition-colors"
             >
-              <span className="hidden sm:inline">View All</span>
-              <ArrowRight className="w-3.5 h-3.5 sm:ml-0.5" />
-            </Link>
+              <span>View All</span>
+              <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+            </button>
           </div>
         </div>
 
@@ -482,10 +485,26 @@ export function DashboardPage() {
                 setIsAddModalOpen(true);
               }}
               onSettleDebt={settleDebt}
+              getSettledAmount={getSettledAmount}
             />
           )}
         </div>
       </div>
+
+      <AllTransactionsModal
+        open={isAllModalOpen}
+        onOpenChange={setIsAllModalOpen}
+        transactions={modeTx}
+        mode={mode}
+        formatAmount={formatAmount}
+        categoryColorMap={categoryColorMap}
+        onEdit={(tx) => {
+          setEditingTransaction(tx);
+          setIsAddModalOpen(true);
+        }}
+        onSettleDebt={settleDebt}
+        getSettledAmount={getSettledAmount}
+      />
     </div>
   );
 }
