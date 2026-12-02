@@ -284,6 +284,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
             Close
           </Button>
         </DialogFooter>
+        {confirmDialog}
       </DialogContent>
     </Dialog>
   );
