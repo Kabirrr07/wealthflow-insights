@@ -65,8 +65,6 @@ function IncomesPage() {
     setIsAddModalOpen,
     setEditingTransaction,
     deleteTransaction,
-    deleteMultipleTransactions,
-    settleDebt,
     getSettledAmount,
   } = useApp();
 
@@ -85,9 +83,6 @@ function IncomesPage() {
   const [minAmount, setMinAmount] = useState<string>("");
   const [maxAmount, setMaxAmount] = useState<string>("");
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
-
-  // Multi-select or bulk delete
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Filter transactions
   const filteredTransactions = useMemo(() => {
@@ -205,36 +200,6 @@ function IncomesPage() {
     [filteredTransactions, getSettledAmount],
   );
   const remainingAmount = Math.max(0, totalFilteredAmount - settledAmount);
-
-  // Bulk actions
-  const toggleSelectAll = () => {
-    if (selectedIds.size === filteredTransactions.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredTransactions.map((t) => t.id)));
-    }
-  };
-
-  const toggleSelectOne = (id: string) => {
-    const next = new Set(selectedIds);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelectedIds(next);
-  };
-
-  const handleBulkDelete = async () => {
-    if (selectedIds.size === 0) return;
-    const ok = await confirm({
-      title: `Delete ${selectedIds.size} transactions?`,
-      description: `This will permanently remove ${selectedIds.size} selected ${selectedIds.size === 1 ? "transaction" : "transactions"} and their settlement logs. This action cannot be undone.`,
-      confirmLabel: "Delete all",
-    });
-    if (ok) {
-      selectedIds.forEach((id) => deleteTransaction(id));
-      setSelectedIds(new Set());
-      toast.success("Transactions deleted successfully.");
-    }
-  };
 
   // Export filtered to CSV
   const exportToCSV = () => {
@@ -545,16 +510,6 @@ function IncomesPage() {
             >
               {filteredTransactions.length}
             </span>
-            {selectedIds.size > 0 && (
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleBulkDelete}
-                className="text-xs h-8"
-              >
-                <Trash2 className="w-3.5 h-3.5 mr-1" />({selectedIds.size})
-              </Button>
-            )}
           </div>
         </div>
       </div>
@@ -612,9 +567,6 @@ function IncomesPage() {
           mode={mode}
           formatAmount={formatAmount}
           categoryColorMap={categoryColorMap}
-          selectedIds={selectedIds}
-          onToggleSelectAll={toggleSelectAll}
-          onToggleSelectOne={toggleSelectOne}
           onEdit={(tx) => {
             setEditingTransaction(tx);
             setIsAddModalOpen(true);
@@ -631,7 +583,6 @@ function IncomesPage() {
               toast.success("Transaction deleted");
             }
           }}
-          onSettleDebt={(id, settled) => settleDebt(id, settled)}
           onOpenAddModal={() => {
             setEditingTransaction(null);
             setIsAddModalOpen(true);

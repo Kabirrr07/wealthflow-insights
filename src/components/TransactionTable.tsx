@@ -19,12 +19,8 @@ interface TransactionTableProps {
   mode: "income" | "debt";
   formatAmount: (val: number) => string;
   categoryColorMap: Map<string, string>;
-  selectedIds: Set<string>;
-  onToggleSelectAll: () => void;
-  onToggleSelectOne: (id: string) => void;
   onEdit: (tx: Transaction) => void;
   onDelete: (id: string) => void;
-  onSettleDebt: (id: string, isSettled: boolean) => void;
   onOpenAddModal: () => void;
 }
 
@@ -33,12 +29,8 @@ export function TransactionTable({
   mode,
   formatAmount,
   categoryColorMap,
-  selectedIds,
-  onToggleSelectAll,
-  onToggleSelectOne,
   onEdit,
   onDelete,
-  onSettleDebt,
   onOpenAddModal,
 }: TransactionTableProps) {
   const isIncome = mode === "income";
@@ -73,15 +65,7 @@ export function TransactionTable({
     <div>
       {/* Table Header (Desktop) */}
       <div className="hidden md:grid grid-cols-12 gap-3 px-6 py-3.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider bg-muted/30 border-b border-border items-center">
-        <div className="col-span-1 flex items-center">
-          <input
-            type="checkbox"
-            checked={transactions.length > 0 && selectedIds.size === transactions.length}
-            onChange={onToggleSelectAll}
-            className="w-4 h-4 rounded border-gray-300 text-primary cursor-pointer"
-          />
-        </div>
-        <div className="col-span-4">Title & Details</div>
+        <div className="col-span-5">Title & Details</div>
         <div className="col-span-2">Category & Channel</div>
         <div className="col-span-2">Date</div>
         <div className="col-span-1 text-right">Amount</div>
@@ -92,23 +76,16 @@ export function TransactionTable({
       <div className="divide-y divide-border">
         {transactions.map((tx) => {
           const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
-          const isSelected = selectedIds.has(tx.id);
+          const settledAmt = getSettledAmount(tx.id);
+          const remaining = Math.max(0, tx.amount - settledAmt);
 
           return (
             <div
               key={tx.id}
-              className={`px-4 sm:px-6 py-4 flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-4 md:items-center hover:bg-muted/40 transition-colors ${
-                isSelected ? "bg-muted/60" : ""
-              }`}
+              className="px-4 sm:px-6 py-4 flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-4 md:items-center hover:bg-muted/40 transition-colors"
             >
-              {/* Mobile layout: top row with checkbox + avatar + title + amount */}
+              {/* Mobile layout: avatar + title + amount */}
               <div className="flex md:hidden items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => onToggleSelectOne(tx.id)}
-                  className="w-4 h-4 mt-1 rounded border-gray-300 text-primary cursor-pointer shrink-0"
-                />
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 font-bold text-white shadow-xs text-sm"
                   style={{ backgroundColor: catColor }}
@@ -206,36 +183,23 @@ export function TransactionTable({
               {/* Mobile action row */}
               <div className="flex md:hidden items-center justify-end gap-1.5 pt-1 flex-wrap">
                 {mode === "debt" && (
-                  <>
-                    <button
-                      onClick={() => setSettleTarget(tx)}
-                      className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
-                        tx.isSettled
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                          : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
-                      }`}
-                    >
-                      <span className="flex items-center gap-1">
-                        <HandCoins className="w-3 h-3" />
-                        {(() => {
-                          const sa = getSettledAmount(tx.id);
-                          if (sa <= 0) return "Settle";
-                          if (tx.isSettled) return "Settled";
-                          return `${formatAmount(sa)} / ${formatAmount(tx.amount)}`;
-                        })()}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
-                      className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
-                        tx.isSettled
-                          ? "border-border text-muted-foreground hover:bg-muted"
-                          : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                      }`}
-                    >
-                      {tx.isSettled ? "Reopen" : "Full Settle"}
-                    </button>
-                  </>
+                  <button
+                    onClick={() => setSettleTarget(tx)}
+                    className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
+                      tx.isSettled
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                        : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                    }`}
+                  >
+                    <span className="flex items-center gap-1">
+                      <HandCoins className="w-3 h-3" />
+                      {(() => {
+                        if (settledAmt <= 0) return "Record Payment";
+                        if (tx.isSettled) return "Settled";
+                        return `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`;
+                      })()}
+                    </span>
+                  </button>
                 )}
                 <button
                   onClick={() => onEdit(tx)}
@@ -253,18 +217,8 @@ export function TransactionTable({
                 </button>
               </div>
 
-              {/* Desktop: Checkbox */}
-              <div className="hidden md:flex col-span-1 items-center">
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => onToggleSelectOne(tx.id)}
-                  className="w-4 h-4 rounded border-gray-300 text-primary cursor-pointer"
-                />
-              </div>
-
               {/* Desktop: Title & Counterparty & Tags */}
-              <div className="hidden md:flex col-span-4 items-start gap-3 min-w-0">
+              <div className="hidden md:flex col-span-5 items-start gap-3 min-w-0">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold text-white shadow-xs text-xs mt-0.5"
                   style={{ backgroundColor: catColor }}
@@ -352,52 +306,39 @@ export function TransactionTable({
                   {tx.flowType === "received" ? "+" : "-"}
                   {formatAmount(tx.amount)}
                 </p>
-                <p className="text-[9px] text-muted-foreground uppercase tracking-wider">
-                  {tx.flowType === "received"
-                    ? isIncome
-                      ? "Received"
-                      : "Borrowed"
-                    : isIncome
-                      ? "Given"
-                      : "Lent"}
-                </p>
+                {mode === "debt" && settledAmt > 0 && (
+                  <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                    Paid {formatAmount(settledAmt)}
+                  </p>
+                )}
+                {mode === "debt" && remaining > 0 && !tx.isSettled && (
+                  <p className="text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+                    Due {formatAmount(remaining)}
+                  </p>
+                )}
               </div>
 
               {/* Desktop: Actions */}
               <div className="hidden md:flex col-span-2 items-center justify-end gap-1.5 shrink-0">
                 {mode === "debt" && (
-                  <>
-                    <button
-                      onClick={() => setSettleTarget(tx)}
-                      className={`text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
-                        tx.isSettled
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                          : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
-                      }`}
-                      title="Open settlement log — record partial payments"
-                    >
-                      <HandCoins className="w-3 h-3 shrink-0" />
-                      <span>
-                        {(() => {
-                          const sa = getSettledAmount(tx.id);
-                          if (sa <= 0) return "Settle";
-                          if (tx.isSettled) return "Done";
-                          return formatAmount(sa);
-                        })()}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
-                      className={`text-[10px] font-semibold h-7 w-7 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center ${
-                        tx.isSettled
-                          ? "border-border text-muted-foreground hover:bg-muted"
-                          : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                      }`}
-                      title={tx.isSettled ? "Mark as unsettled" : "Mark as fully settled"}
-                    >
-                      {tx.isSettled ? "↺" : "✓"}
-                    </button>
-                  </>
+                  <button
+                    onClick={() => setSettleTarget(tx)}
+                    className={`text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
+                      tx.isSettled
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                        : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                    }`}
+                    title="Record a payment — full or partial"
+                  >
+                    <HandCoins className="w-3 h-3 shrink-0" />
+                    <span>
+                      {(() => {
+                        if (settledAmt <= 0) return "Paid";
+                        if (tx.isSettled) return "Done";
+                        return `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`;
+                      })()}
+                    </span>
+                  </button>
                 )}
 
                 <button

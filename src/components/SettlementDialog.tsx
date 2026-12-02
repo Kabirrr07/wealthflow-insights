@@ -75,14 +75,14 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     setAmount("");
     setNote("");
     toast.success(
-      isLent ? `${formatAmount(numAmount)} received back` : `${formatAmount(numAmount)} settled`,
+      isLent ? `${formatAmount(numAmount)} received back` : `${formatAmount(numAmount)} paid`,
     );
   };
 
   const handleDeleteSettlement = async (id: string, amt: number) => {
     const ok = await confirm({
-      title: "Remove this settlement entry?",
-      description: `This logged payment of ${formatAmount(amt)} will be removed from the settlement history. This cannot be undone.`,
+      title: "Remove this payment entry?",
+      description: `This logged payment of ${formatAmount(amt)} will be removed from the payment history. This cannot be undone.`,
       confirmLabel: "Remove",
     });
     if (ok) {
@@ -93,7 +93,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
 
   const handleToggleSettled = () => {
     settleDebt(transaction.id, !isFullySettled);
-    toast.success(isFullySettled ? "Reopened record" : "Marked as fully settled");
+    toast.success(isFullySettled ? "Reopened record" : "Marked as fully paid");
   };
 
   return (
@@ -114,7 +114,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
             </span>
             <div className="min-w-0">
               <DialogTitle className="text-lg font-bold text-foreground truncate">
-                {isLent ? "Money Lent — Settlement Log" : "Debt Settlement Log"}
+                {isLent ? "Money Lent — Payment Log" : "Debt Payment Log"}
               </DialogTitle>
               <p className="text-xs text-muted-foreground mt-0.5 truncate">
                 {transaction.title}
@@ -168,7 +168,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
           />
         </div>
 
-        {/* Add settlement form */}
+        {/* Add payment form */}
         <form onSubmit={handleAdd} className="space-y-3 pt-1">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -217,7 +217,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
                   : "bg-emerald-600 hover:bg-emerald-700 text-white"
               }`}
             >
-              {isLent ? "Add Received Payment" : "Add Settlement"}
+              {isLent ? "Add Received Payment" : "Record Payment"}
             </Button>
             <Button
               type="button"
@@ -226,21 +226,21 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
               className="h-10 text-xs font-semibold whitespace-nowrap"
             >
               <CheckCircle className="w-4 h-4 mr-1.5" />
-              {isFullySettled ? "Reopen" : "Mark Fully Settled"}
+              {isFullySettled ? "Reopen" : "Mark Fully Paid"}
             </Button>
           </div>
         </form>
 
-        {/* Settlement log */}
+        {/* Payment log */}
         <div className="pt-3 border-t border-border">
           <div className="flex items-center gap-2 mb-3">
             <History className="w-4 h-4 text-muted-foreground" />
-            <h4 className="text-sm font-bold text-foreground">Settlement History</h4>
+            <h4 className="text-sm font-bold text-foreground">Payment History</h4>
             <span className="text-xs text-muted-foreground">({settlementLog.length})</span>
           </div>
           {settlementLog.length === 0 ? (
             <p className="text-xs text-muted-foreground py-4 text-center">
-              No settlements recorded yet. Add the first payment above.
+              No payments recorded yet. Add the first payment above.
             </p>
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
