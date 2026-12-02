@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { InvestmentsPage } from "@/components/InvestmentsPage";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/investments")({
   head: () => ({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/investments")({
         content: "Monitor your investment portfolio performance and contributions.",
       },
     ],
+    links: [...emojiFavicon("📈")],
   }),
   component: InvestmentsPage,
 });

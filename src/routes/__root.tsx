@@ -14,6 +14,7 @@ import { reportVibeError } from "../lib/vibe-error-reporting";
 import { AppProvider } from "../lib/store";
 import { AppShell } from "../components/AppShell";
 import { Toaster } from "../components/ui/sonner";
+import { emojiFavicon } from "../lib/emoji-favicon";
 
 function NotFoundComponent() {
   return (
@@ -95,6 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      ...emojiFavicon("💸"),
       {
         rel: "stylesheet",
         href: appCss,

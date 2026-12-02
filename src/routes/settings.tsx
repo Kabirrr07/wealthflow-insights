@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -49,6 +50,7 @@ export const Route = createFileRoute("/settings")({
         content: "Configure currency, manage categories, and export your data securely.",
       },
     ],
+    links: [...emojiFavicon("⚙️")],
   }),
   component: SettingsPage,
 });

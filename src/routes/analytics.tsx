@@ -40,6 +40,7 @@ import { MonthDrillDown } from "@/components/MonthDrillDown";
 import { CategoryCards } from "@/components/CategoryCards";
 import { CategoryPopup } from "@/components/CategoryPopup";
 import { AnalyticsKpiCards } from "@/components/AnalyticsKpiCards";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/analytics")({
   head: () => ({
@@ -56,6 +57,7 @@ export const Route = createFileRoute("/analytics")({
         content: "Deep financial analytics and visualizations for your earnings.",
       },
     ],
+    links: [...emojiFavicon("📊")],
   }),
   component: AnalyticsPage,
 });

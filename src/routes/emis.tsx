@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EMIPage } from "@/components/EMIPage";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/emis")({
   head: () => ({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/emis")({
         content: "Recurring EMI tracking with salary impact insights.",
       },
     ],
+    links: [...emojiFavicon("📅")],
   }),
   component: EMIPage,
 });

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PurchasesPage } from "@/components/PurchasesPage";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/purchases")({
   head: () => ({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/purchases")({
         content: "One-time purchase tracking with remaining-salary insights.",
       },
     ],
+    links: [...emojiFavicon("🛒")],
   }),
   component: PurchasesPage,
 });

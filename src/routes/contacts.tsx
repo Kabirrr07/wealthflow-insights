@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ContactDetailDialog, type ContactSummary } from "@/components/ContactDetailDialog";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/contacts")({
   head: () => ({
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/contacts")({
         content: "All your income and debt transactions organized by contact.",
       },
     ],
+    links: [...emojiFavicon("👥")],
   }),
   component: ContactsPage,
 });

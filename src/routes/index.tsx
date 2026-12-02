@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { RecentByCategory } from "@/components/RecentByCategory";
 import { AllTransactionsModal } from "@/components/AllTransactionsModal";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/")({
         content: "Live real-time financial tracking for incomes, cashflow, and liabilities.",
       },
     ],
+    links: [...emojiFavicon("🏠")],
   }),
   component: DashboardPage,
 });

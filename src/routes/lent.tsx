@@ -28,6 +28,7 @@ import {
 import { toast } from "sonner";
 import { TransactionTable } from "@/components/TransactionTable";
 import { useConfirm } from "@/components/useConfirm";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/lent")({
   head: () => ({
@@ -44,6 +45,7 @@ export const Route = createFileRoute("/lent")({
         content: "Track loans you gave out and the repayments you have collected.",
       },
     ],
+    links: [...emojiFavicon("🤝")],
   }),
   component: LentPage,
 });

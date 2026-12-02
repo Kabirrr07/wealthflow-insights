@@ -31,6 +31,7 @@ import {
 import { toast } from "sonner";
 import { TransactionTable } from "@/components/TransactionTable";
 import { useConfirm } from "@/components/useConfirm";
+import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/incomes")({
   head: () => ({
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/incomes")({
         content: "Filter, search, and manage all your income streams and records.",
       },
     ],
+    links: [...emojiFavicon("💵")],
   }),
   component: IncomesPage,
 });
