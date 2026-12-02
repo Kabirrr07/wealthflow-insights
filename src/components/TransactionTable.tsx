@@ -9,6 +9,8 @@ import {
   Layers,
   Plus,
   HandCoins,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useApp, type Transaction } from "@/lib/store";
@@ -37,6 +39,10 @@ export function TransactionTable({
   const { getSettledAmount } = useApp();
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
 
+  // Split debt transactions into Borrowed (received) and Lent (given)
+  const borrowedTx = transactions.filter((t) => t.flowType === "received");
+  const lentTx = transactions.filter((t) => t.flowType === "given");
+
   if (transactions.length === 0) {
     return (
       <div className="p-12 sm:p-16 text-center text-muted-foreground">
@@ -62,9 +68,151 @@ export function TransactionTable({
   }
 
   return (
+    <div className="space-y-6">
+      {isIncome ? (
+        <TransactionGroup
+          transactions={transactions}
+          mode={mode}
+          formatAmount={formatAmount}
+          categoryColorMap={categoryColorMap}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          getSettledAmount={getSettledAmount}
+          setSettleTarget={setSettleTarget}
+          showSectionHeader={false}
+        />
+      ) : (
+        <>
+          {borrowedTx.length > 0 && (
+            <TransactionGroup
+              transactions={borrowedTx}
+              mode={mode}
+              formatAmount={formatAmount}
+              categoryColorMap={categoryColorMap}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              getSettledAmount={getSettledAmount}
+              setSettleTarget={setSettleTarget}
+              sectionLabel="Borrowed"
+              sectionIcon={<ArrowDownLeft className="w-4 h-4" />}
+              sectionColor="rose"
+            />
+          )}
+          {lentTx.length > 0 && (
+            <TransactionGroup
+              transactions={lentTx}
+              mode={mode}
+              formatAmount={formatAmount}
+              categoryColorMap={categoryColorMap}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              getSettledAmount={getSettledAmount}
+              setSettleTarget={setSettleTarget}
+              sectionLabel="Lent"
+              sectionIcon={<ArrowUpRight className="w-4 h-4" />}
+              sectionColor="blue"
+            />
+          )}
+        </>
+      )}
+      <SettlementDialog
+        open={!!settleTarget}
+        onOpenChange={(o) => !o && setSettleTarget(null)}
+        transaction={settleTarget}
+      />
+    </div>
+  );
+}
+
+interface TransactionGroupProps {
+  transactions: Transaction[];
+  mode: "income" | "debt";
+  formatAmount: (val: number) => string;
+  categoryColorMap: Map<string, string>;
+  onEdit: (tx: Transaction) => void;
+  onDelete: (id: string) => void;
+  getSettledAmount: (id: string) => number;
+  setSettleTarget: (tx: Transaction | null) => void;
+  showSectionHeader?: boolean;
+  sectionLabel?: string;
+  sectionIcon?: React.ReactNode;
+  sectionColor?: "rose" | "blue" | "emerald";
+}
+
+function TransactionGroup({
+  transactions,
+  mode,
+  formatAmount,
+  categoryColorMap,
+  onEdit,
+  onDelete,
+  getSettledAmount,
+  setSettleTarget,
+  showSectionHeader = true,
+  sectionLabel,
+  sectionIcon,
+  sectionColor = "rose",
+}: TransactionGroupProps) {
+  const isIncome = mode === "income";
+  const totalAmount = transactions.reduce((s, t) => s + t.amount, 0);
+  const totalSettled = transactions.reduce((s, t) => s + getSettledAmount(t.id), 0);
+
+  const colorClasses = {
+    rose: {
+      header: "text-rose-600 dark:text-rose-400",
+      border: "border-rose-200 dark:border-rose-900/50",
+      bg: "bg-rose-50/60 dark:bg-rose-950/20",
+      chip: "bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300",
+    },
+    blue: {
+      header: "text-blue-600 dark:text-blue-400",
+      border: "border-blue-200 dark:border-blue-900/50",
+      bg: "bg-blue-50/60 dark:bg-blue-950/20",
+      chip: "bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300",
+    },
+    emerald: {
+      header: "text-emerald-600 dark:text-emerald-400",
+      border: "border-emerald-200 dark:border-emerald-900/50",
+      bg: "bg-emerald-50/60 dark:bg-emerald-950/20",
+      chip: "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300",
+    },
+  };
+  const cc = colorClasses[sectionColor];
+
+  return (
     <div>
+      {/* Section header */}
+      {showSectionHeader && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 sm:px-5 py-3 rounded-xl border ${cc.border} ${cc.bg} mb-3`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span
+              className={`p-1.5 rounded-lg ${cc.chip} flex items-center justify-center shrink-0`}
+            >
+              {sectionIcon}
+            </span>
+            <div className="min-w-0">
+              <h3 className={`text-sm font-bold ${cc.header} truncate`}>{sectionLabel}</h3>
+              <p className="text-[11px] text-muted-foreground">
+                {transactions.length} record{transactions.length !== 1 ? "s" : ""}
+                {!isIncome && totalSettled > 0 && <> • Paid {formatAmount(totalSettled)}</>}
+              </p>
+            </div>
+          </div>
+          <div className="text-right shrink-0">
+            <p className={`text-base font-extrabold ${cc.header}`}>{formatAmount(totalAmount)}</p>
+            {!isIncome && totalSettled > 0 && (
+              <p className="text-[10px] text-muted-foreground">
+                Due {formatAmount(Math.max(0, totalAmount - totalSettled))}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Table Header (Desktop) */}
-      <div className="hidden md:grid grid-cols-12 gap-3 px-6 py-3.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider bg-muted/30 border-b border-border items-center">
+      <div className="hidden md:grid grid-cols-12 gap-3 px-6 py-3.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider bg-muted/30 border border-border rounded-t-xl items-center">
         <div className="col-span-5">Title & Details</div>
         <div className="col-span-2">Category & Channel</div>
         <div className="col-span-2">Date</div>
@@ -73,7 +221,11 @@ export function TransactionTable({
       </div>
 
       {/* Table Rows */}
-      <div className="divide-y divide-border">
+      <div
+        className={`divide-y divide-border border border-t-0 border-border ${
+          showSectionHeader ? "rounded-b-xl" : "rounded-xl"
+        } overflow-hidden`}
+      >
         {transactions.map((tx) => {
           const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
           const settledAmt = getSettledAmount(tx.id);
@@ -361,11 +513,6 @@ export function TransactionTable({
           );
         })}
       </div>
-      <SettlementDialog
-        open={!!settleTarget}
-        onOpenChange={(o) => !o && setSettleTarget(null)}
-        transaction={settleTarget}
-      />
     </div>
   );
 }
