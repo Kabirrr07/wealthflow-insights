@@ -508,38 +508,6 @@ function IncomesPage() {
       ) : (
         /* Borrowed-only dashboard — Lent lives on its own /lent page */
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Total Borrowed
-                </p>
-                <p className="text-xl font-extrabold text-foreground truncate">
-                  {formatAmount(totalReceivedFiltered)}
-                </p>
-              </div>
-              <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 shrink-0">
-                <ArrowDownLeft className="w-5 h-5" />
-              </div>
-            </div>
-            <Link
-              to="/lent"
-              className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between transition-colors hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
-            >
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Total Lent →
-                </p>
-                <p className="text-xl font-extrabold text-foreground truncate">
-                  {formatAmount(totalGivenFiltered)}
-                </p>
-              </div>
-              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-                <ArrowUpRight className="w-5 h-5" />
-              </div>
-            </Link>
-          </div>
-
           {/* Borrowed breakdown — Due highlighted */}
           <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900">
             <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
