@@ -65,6 +65,7 @@ function IncomesPage() {
     deleteTransaction,
     deleteMultipleTransactions,
     settleDebt,
+    getSettledAmount,
   } = useApp();
 
   const isIncome = mode === "income";
@@ -195,6 +196,13 @@ function IncomesPage() {
       .filter((t) => t.flowType === "given")
       .reduce((sum, t) => sum + t.amount, 0);
   }, [filteredTransactions]);
+
+  // Debt-mode settlement stats
+  const settledAmount = useMemo(
+    () => filteredTransactions.reduce((s, t) => s + getSettledAmount(t.id), 0),
+    [filteredTransactions, getSettledAmount],
+  );
+  const remainingAmount = Math.max(0, totalFilteredAmount - settledAmount);
 
   // Bulk actions
   const toggleSelectAll = () => {
@@ -549,6 +557,52 @@ function IncomesPage() {
           </div>
         </div>
       </div>
+
+      {/* Debt-mode summary KPI cards */}
+      {!isIncome && filteredTransactions.length > 0 && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Total Borrowed
+            </p>
+            <p className="text-lg font-extrabold text-rose-600 dark:text-rose-400">
+              {formatAmount(totalReceivedFiltered)}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Liabilities you owe</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Total Lent
+            </p>
+            <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400">
+              {formatAmount(totalGivenFiltered)}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Receivable from others</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Settled / Received
+            </p>
+            <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
+              {formatAmount(settledAmount)}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              {totalFilteredAmount > 0
+                ? `${((settledAmount / totalFilteredAmount) * 100).toFixed(1)}% of total`
+                : "—"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+            <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+              Remaining
+            </p>
+            <p className="text-lg font-extrabold text-amber-600 dark:text-amber-400">
+              {formatAmount(remainingAmount)}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Still outstanding</p>
+          </div>
+        </div>
+      )}
 
       {/* Transactions Registry Table */}
       <div className="bg-card rounded-2xl shadow-xs border border-border overflow-hidden">

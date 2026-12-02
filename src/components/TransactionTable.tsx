@@ -1,6 +1,18 @@
-import { Trash2, Edit2, Calendar, CreditCard, User, Clock, Layers, Plus } from "lucide-react";
+import { useState } from "react";
+import {
+  Trash2,
+  Edit2,
+  Calendar,
+  CreditCard,
+  User,
+  Clock,
+  Layers,
+  Plus,
+  HandCoins,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Transaction } from "@/lib/store";
+import { useApp, type Transaction } from "@/lib/store";
+import { SettlementDialog } from "@/components/SettlementDialog";
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -30,6 +42,8 @@ export function TransactionTable({
   onOpenAddModal,
 }: TransactionTableProps) {
   const isIncome = mode === "income";
+  const { getSettledAmount } = useApp();
+  const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
 
   if (transactions.length === 0) {
     return (
@@ -190,18 +204,38 @@ export function TransactionTable({
               </div>
 
               {/* Mobile action row */}
-              <div className="flex md:hidden items-center justify-end gap-1.5 pt-1">
+              <div className="flex md:hidden items-center justify-end gap-1.5 pt-1 flex-wrap">
                 {mode === "debt" && (
-                  <button
-                    onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
-                    className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
-                      tx.isSettled
-                        ? "border-border text-muted-foreground hover:bg-muted"
-                        : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                    }`}
-                  >
-                    {tx.isSettled ? "Reopen" : "Settle"}
-                  </button>
+                  <>
+                    <button
+                      onClick={() => setSettleTarget(tx)}
+                      className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
+                        tx.isSettled
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                          : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                      }`}
+                    >
+                      <span className="flex items-center gap-1">
+                        <HandCoins className="w-3 h-3" />
+                        {(() => {
+                          const sa = getSettledAmount(tx.id);
+                          if (sa <= 0) return "Settle";
+                          if (tx.isSettled) return "Settled";
+                          return `${formatAmount(sa)} / ${formatAmount(tx.amount)}`;
+                        })()}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
+                      className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
+                        tx.isSettled
+                          ? "border-border text-muted-foreground hover:bg-muted"
+                          : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                      }`}
+                    >
+                      {tx.isSettled ? "Reopen" : "Full Settle"}
+                    </button>
+                  </>
                 )}
                 <button
                   onClick={() => onEdit(tx)}
@@ -332,17 +366,38 @@ export function TransactionTable({
               {/* Desktop: Actions */}
               <div className="hidden md:flex col-span-1 items-center md:justify-center gap-1.5">
                 {mode === "debt" && (
-                  <button
-                    onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
-                    className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
-                      tx.isSettled
-                        ? "border-border text-muted-foreground hover:bg-muted"
-                        : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                    }`}
-                    title={tx.isSettled ? "Mark as unsettled" : "Mark as settled"}
-                  >
-                    {tx.isSettled ? "Reopen" : "Settle"}
-                  </button>
+                  <>
+                    <button
+                      onClick={() => setSettleTarget(tx)}
+                      className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                        tx.isSettled
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                          : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                      }`}
+                      title="Open settlement log — record partial payments"
+                    >
+                      <span className="flex items-center gap-1">
+                        <HandCoins className="w-3 h-3" />
+                        {(() => {
+                          const sa = getSettledAmount(tx.id);
+                          if (sa <= 0) return "Settle";
+                          if (tx.isSettled) return "Done";
+                          return `${formatAmount(sa)}`;
+                        })()}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => onSettleDebt(tx.id, !tx.isSettled)}
+                      className={`text-[10px] font-semibold px-1.5 py-1 rounded border transition-colors cursor-pointer ${
+                        tx.isSettled
+                          ? "border-border text-muted-foreground hover:bg-muted"
+                          : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
+                      }`}
+                      title={tx.isSettled ? "Mark as unsettled" : "Mark as fully settled"}
+                    >
+                      {tx.isSettled ? "Reopen" : "✓"}
+                    </button>
+                  </>
                 )}
 
                 <button
@@ -365,6 +420,11 @@ export function TransactionTable({
           );
         })}
       </div>
+      <SettlementDialog
+        open={!!settleTarget}
+        onOpenChange={(o) => !o && setSettleTarget(null)}
+        transaction={settleTarget}
+      />
     </div>
   );
 }

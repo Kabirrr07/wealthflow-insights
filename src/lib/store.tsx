@@ -14,6 +14,7 @@ import type {
   WealthItem,
   EMI,
   Purchase,
+  Settlement,
 } from "./types";
 export type {
   Mode,
@@ -28,6 +29,7 @@ export type {
   WealthItem,
   EMI,
   Purchase,
+  Settlement,
 } from "./types";
 import {
   DEFAULT_CURRENCIES,
@@ -61,6 +63,7 @@ interface AppContextType {
   wealthItems: WealthItem[];
   emis: EMI[];
   purchases: Purchase[];
+  settlements: Settlement[];
   addTransaction: (tx: Omit<Transaction, "id" | "createdAt">) => void;
   updateTransaction: (id: string, tx: Partial<Transaction>) => void;
   deleteTransaction: (id: string) => void;
@@ -91,6 +94,10 @@ interface AppContextType {
   addPurchase: (p: Omit<Purchase, "id" | "createdAt">) => void;
   updatePurchase: (id: string, p: Partial<Purchase>) => void;
   deletePurchase: (id: string) => void;
+  addSettlement: (s: Omit<Settlement, "id" | "createdAt">) => void;
+  deleteSettlement: (id: string) => void;
+  getSettlements: (transactionId: string) => Settlement[];
+  getSettledAmount: (transactionId: string) => number;
   resetToSampleData: () => void;
   clearAllData: () => void;
   exportDataJSON: () => string;
@@ -116,6 +123,7 @@ const STORAGE_KEY_WCAT = "income_tracker_wealth_cat_v1";
 const STORAGE_KEY_WITEM = "income_tracker_wealth_item_v1";
 const STORAGE_KEY_EMI = "income_tracker_emis_v1";
 const STORAGE_KEY_PUR = "income_tracker_purchases_v1";
+const STORAGE_KEY_SET = "income_tracker_settlements_v1";
 
 function uid(prefix: string) {
   return prefix + "-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5);
@@ -132,6 +140,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [wealthItems, setWealthItems] = useState<WealthItem[]>(INITIAL_WEALTH_ITEMS);
   const [emis, setEmis] = useState<EMI[]>(INITIAL_EMIS);
   const [purchases, setPurchases] = useState<Purchase[]>(INITIAL_PURCHASES);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [monthlyIncomeGoal, setMonthlyIncomeGoalState] = useState<number>(200000);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
@@ -178,6 +187,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (savedPur) {
         const p = JSON.parse(savedPur);
         if (Array.isArray(p)) setPurchases(p);
+      }
+      const savedSet = localStorage.getItem(STORAGE_KEY_SET);
+      if (savedSet) {
+        const p = JSON.parse(savedSet);
+        if (Array.isArray(p)) setSettlements(p);
       }
     } catch (e) {
       console.warn("Could not read local storage:", e);
@@ -246,6 +260,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY_PUR, JSON.stringify(next));
     } catch {}
   };
+  const saveSettlements = (next: Settlement[]) => {
+    setSettlements(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_SET, JSON.stringify(next));
+    } catch {}
+  };
 
   const addTransaction = (tx: Omit<Transaction, "id" | "createdAt">) => {
     const newTx: Transaction = { ...tx, id: uid("tx"), createdAt: Date.now() };
@@ -253,13 +273,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   const updateTransaction = (id: string, updated: Partial<Transaction>) =>
     saveTransactions(transactions.map((t) => (t.id === id ? { ...t, ...updated } : t)));
-  const deleteTransaction = (id: string) =>
+  const deleteTransaction = (id: string) => {
     saveTransactions(transactions.filter((t) => t.id !== id));
+    saveSettlements(settlements.filter((s) => s.transactionId !== id));
+  };
   const deleteMultipleTransactions = (ids: string[]) => {
     const idSet = new Set(ids);
     saveTransactions(transactions.filter((t) => !idSet.has(t.id)));
+    saveSettlements(settlements.filter((s) => !idSet.has(s.transactionId)));
   };
-  const settleDebt = (id: string, isSettled: boolean) => updateTransaction(id, { isSettled });
+  // Toggle the fully-settled flag. Also auto-marks as settled if the
+  // accumulated settlement log already covers the full amount.
+  const settleDebt = (id: string, isSettled: boolean) =>
+    saveTransactions(transactions.map((t) => (t.id === id ? { ...t, isSettled } : t)));
 
   const addCategory = (cat: Omit<Category, "id">) =>
     saveCategories([...categories, { ...cat, id: uid("cat") }]);
@@ -340,6 +366,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     savePurchases(purchases.map((p) => (p.id === id ? { ...p, ...updated } : p)));
   const deletePurchase = (id: string) => savePurchases(purchases.filter((p) => p.id !== id));
 
+  const addSettlement = (s: Omit<Settlement, "id" | "createdAt">) => {
+    const newSettlement: Settlement = { ...s, id: uid("set"), createdAt: Date.now() };
+    saveSettlements([newSettlement, ...settlements]);
+    // Auto-mark fully settled when the cumulative settled amount reaches/exceeds the transaction amount
+    const tx = transactions.find((t) => t.id === s.transactionId);
+    if (tx) {
+      const totalSettled =
+        settlements
+          .filter((st) => st.transactionId === s.transactionId)
+          .reduce((sum, st) => sum + st.amount, 0) + s.amount;
+      if (totalSettled >= tx.amount && !tx.isSettled) {
+        saveTransactions(transactions.map((t) => (t.id === tx.id ? { ...t, isSettled: true } : t)));
+      }
+    }
+  };
+  const deleteSettlement = (id: string) => {
+    const settlement = settlements.find((s) => s.id === id);
+    saveSettlements(settlements.filter((s) => s.id !== id));
+    // If removing this settlement brings the total below the transaction amount,
+    // auto-unsettle the transaction (unless it's a lent record).
+    if (settlement) {
+      const tx = transactions.find((t) => t.id === settlement.transactionId);
+      if (tx && tx.isSettled) {
+        const remaining = settlements
+          .filter((s) => s.id !== id && s.transactionId === settlement.transactionId)
+          .reduce((sum, s) => sum + s.amount, 0);
+        if (remaining < tx.amount) {
+          saveTransactions(
+            transactions.map((t) => (t.id === tx.id ? { ...t, isSettled: false } : t)),
+          );
+        }
+      }
+    }
+  };
+  const getSettlements = (transactionId: string) =>
+    settlements
+      .filter((s) => s.transactionId === transactionId)
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const getSettledAmount = (transactionId: string) =>
+    settlements
+      .filter((s) => s.transactionId === transactionId)
+      .reduce((sum, s) => sum + s.amount, 0);
+
   const resetToSampleData = () => {
     saveTransactions(INITIAL_TRANSACTIONS);
     saveCategories(INITIAL_CATEGORIES);
@@ -356,6 +425,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveWealthItems([]);
     saveEmis([]);
     savePurchases([]);
+    saveSettlements([]);
   };
 
   const exportDataJSON = () =>
@@ -363,7 +433,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {
         exportedAt: new Date().toISOString(),
         app: "IncomeTracker Pro",
-        version: 4,
+        version: 5,
         currency,
         monthlyIncomeGoal,
         categories,
@@ -373,6 +443,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         wealthItems,
         emis,
         purchases,
+        settlements,
       },
       null,
       2,
@@ -388,6 +459,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (result.wealthItems) saveWealthItems(result.wealthItems);
       if (result.emis) saveEmis(result.emis);
       if (result.purchases) savePurchases(result.purchases);
+      if (result.settlements) saveSettlements(result.settlements);
       if (result.currency) setCurrency(result.currency);
       if (result.monthlyIncomeGoal) setMonthlyIncomeGoal(result.monthlyIncomeGoal);
       return result.report;
@@ -435,6 +507,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         wealthItems,
         emis,
         purchases,
+        settlements,
         addTransaction,
         updateTransaction,
         deleteTransaction,
@@ -462,6 +535,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addPurchase,
         updatePurchase,
         deletePurchase,
+        addSettlement,
+        deleteSettlement,
+        getSettlements,
+        getSettledAmount,
         resetToSampleData,
         clearAllData,
         exportDataJSON,

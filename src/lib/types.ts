@@ -19,6 +19,15 @@ export interface Transaction {
   createdAt: number;
 }
 
+export interface Settlement {
+  id: string;
+  transactionId: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  note?: string | undefined;
+  createdAt: number;
+}
+
 export interface Category {
   id: string;
   name: string;

@@ -7,6 +7,7 @@ import type {
   Mode,
   Person,
   Purchase,
+  Settlement,
   Transaction,
   TransactionType,
   WealthCategory,
@@ -42,6 +43,7 @@ export interface ImportResult {
   wealthItems?: WealthItem[];
   emis?: EMI[];
   purchases?: Purchase[];
+  settlements?: Settlement[];
   currency?: CurrencyConfig;
   monthlyIncomeGoal?: number;
 }
@@ -556,6 +558,7 @@ function importFullBackup(parsed: any): ImportResult {
   const wItems: any[] = Array.isArray(parsed.wealthItems) ? parsed.wealthItems : [];
   const emisRaw: any[] = Array.isArray(parsed.emis) ? parsed.emis : [];
   const purs: any[] = Array.isArray(parsed.purchases) ? parsed.purchases : [];
+  const setsRaw: any[] = Array.isArray(parsed.settlements) ? parsed.settlements : [];
   report.counts.incomes.source = txs.length;
   report.counts.categories.source = cats.length;
   report.counts.incomes.imported = txs.length;
@@ -631,11 +634,19 @@ function importFullBackup(parsed: any): ImportResult {
     color: String(p.color ?? "#ec4899"),
     createdAt: Number(p.createdAt ?? Date.now()),
   }));
+  const settlements: Settlement[] = setsRaw.map((s: any) => ({
+    id: String(s.id ?? `set-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    transactionId: String(s.transactionId ?? ""),
+    amount: Number(s.amount ?? 0),
+    date: String(s.date ?? new Date().toISOString().split("T")[0]),
+    note: s.note,
+    createdAt: Number(s.createdAt ?? Date.now()),
+  }));
 
   report.status = "SUCCESS";
   report.message =
     `Restored full backup: ${txs.length} transactions, ${cats.length} categories, ${invs.length} investments, ` +
-    `${wealthItems.length} wealth items, ${emis.length} EMIs, ${purchases.length} purchases. ` +
+    `${wealthItems.length} wealth items, ${emis.length} EMIs, ${purchases.length} purchases, ${settlements.length} settlements. ` +
     `Previous data was replaced.`;
   return {
     report,
@@ -646,6 +657,7 @@ function importFullBackup(parsed: any): ImportResult {
     wealthItems,
     emis,
     purchases,
+    settlements,
     currency: parsed.currency,
     monthlyIncomeGoal: parsed.monthlyIncomeGoal,
   };
