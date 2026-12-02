@@ -11,6 +11,7 @@ import {
   HandCoins,
   ArrowDownLeft,
   ArrowUpRight,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useApp, type Transaction } from "@/lib/store";
@@ -39,9 +40,11 @@ export function TransactionTable({
   const { getSettledAmount } = useApp();
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
 
-  // Split debt transactions into Borrowed (received) and Lent (given)
-  const borrowedTx = transactions.filter((t) => t.flowType === "received");
-  const lentTx = transactions.filter((t) => t.flowType === "given");
+  // Split debt transactions into active Borrowed (received, not settled),
+  // active Lent (given, not settled), and a settled "Paid & Received" group.
+  const borrowedActive = transactions.filter((t) => t.flowType === "received" && !t.isSettled);
+  const lentActive = transactions.filter((t) => t.flowType === "given" && !t.isSettled);
+  const settledTx = transactions.filter((t) => t.isSettled);
 
   if (transactions.length === 0) {
     return (
@@ -83,9 +86,9 @@ export function TransactionTable({
         />
       ) : (
         <>
-          {borrowedTx.length > 0 && (
+          {borrowedActive.length > 0 && (
             <TransactionGroup
-              transactions={borrowedTx}
+              transactions={borrowedActive}
               mode={mode}
               formatAmount={formatAmount}
               categoryColorMap={categoryColorMap}
@@ -93,14 +96,14 @@ export function TransactionTable({
               onDelete={onDelete}
               getSettledAmount={getSettledAmount}
               setSettleTarget={setSettleTarget}
-              sectionLabel="Borrowed"
+              sectionLabel="Borrowed — Outstanding"
               sectionIcon={<ArrowDownLeft className="w-4 h-4" />}
               sectionColor="rose"
             />
           )}
-          {lentTx.length > 0 && (
+          {lentActive.length > 0 && (
             <TransactionGroup
-              transactions={lentTx}
+              transactions={lentActive}
               mode={mode}
               formatAmount={formatAmount}
               categoryColorMap={categoryColorMap}
@@ -108,9 +111,25 @@ export function TransactionTable({
               onDelete={onDelete}
               getSettledAmount={getSettledAmount}
               setSettleTarget={setSettleTarget}
-              sectionLabel="Lent"
+              sectionLabel="Lent — Outstanding"
               sectionIcon={<ArrowUpRight className="w-4 h-4" />}
               sectionColor="blue"
+            />
+          )}
+          {settledTx.length > 0 && (
+            <TransactionGroup
+              transactions={settledTx}
+              mode={mode}
+              formatAmount={formatAmount}
+              categoryColorMap={categoryColorMap}
+              onEdit={onEdit}
+              onDelete={onDelete}
+              getSettledAmount={getSettledAmount}
+              setSettleTarget={setSettleTarget}
+              sectionLabel="Paid & Received — Settled"
+              sectionIcon={<CheckCircle2 className="w-4 h-4" />}
+              sectionColor="emerald"
+              dimmed
             />
           )}
         </>
@@ -137,6 +156,7 @@ interface TransactionGroupProps {
   sectionLabel?: string;
   sectionIcon?: React.ReactNode;
   sectionColor?: "rose" | "blue" | "emerald";
+  dimmed?: boolean;
 }
 
 function TransactionGroup({
@@ -152,6 +172,7 @@ function TransactionGroup({
   sectionLabel,
   sectionIcon,
   sectionColor = "rose",
+  dimmed = false,
 }: TransactionGroupProps) {
   const isIncome = mode === "income";
   const totalAmount = transactions.reduce((s, t) => s + t.amount, 0);
@@ -224,7 +245,7 @@ function TransactionGroup({
       <div
         className={`divide-y divide-border border border-t-0 border-border ${
           showSectionHeader ? "rounded-b-xl" : "rounded-xl"
-        } overflow-hidden`}
+        } overflow-hidden ${dimmed ? "opacity-60" : ""}`}
       >
         {transactions.map((tx) => {
           const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
@@ -234,7 +255,9 @@ function TransactionGroup({
           return (
             <div
               key={tx.id}
-              className="px-4 sm:px-6 py-4 flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-4 md:items-center hover:bg-muted/40 transition-colors"
+              className={`px-4 sm:px-6 py-4 flex flex-col md:grid md:grid-cols-12 gap-3 md:gap-4 md:items-center transition-colors ${
+                dimmed ? "hover:bg-muted/20" : "hover:bg-muted/40"
+              }`}
             >
               {/* Mobile layout: avatar + title + amount */}
               <div className="flex md:hidden items-start gap-3">
@@ -334,24 +357,23 @@ function TransactionGroup({
 
               {/* Mobile action row */}
               <div className="flex md:hidden items-center justify-end gap-1.5 pt-1 flex-wrap">
-                {mode === "debt" && (
+                {mode === "debt" && !tx.isSettled && (
                   <button
                     onClick={() => setSettleTarget(tx)}
-                    className={`text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer ${
-                      tx.isSettled
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                        : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
-                    }`}
+                    className="text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
                   >
                     <span className="flex items-center gap-1">
                       <HandCoins className="w-3 h-3" />
-                      {(() => {
-                        if (settledAmt <= 0) return "Record Payment";
-                        if (tx.isSettled) return "Settled";
-                        return `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`;
-                      })()}
+                      {settledAmt <= 0
+                        ? "Record Payment"
+                        : `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`}
                     </span>
                   </button>
+                )}
+                {mode === "debt" && tx.isSettled && (
+                  <span className="text-[10px] font-semibold px-2 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" /> Settled
+                  </span>
                 )}
                 <button
                   onClick={() => onEdit(tx)}
@@ -472,25 +494,24 @@ function TransactionGroup({
 
               {/* Desktop: Actions */}
               <div className="hidden md:flex col-span-2 items-center justify-end gap-1.5 shrink-0">
-                {mode === "debt" && (
+                {mode === "debt" && !tx.isSettled && (
                   <button
                     onClick={() => setSettleTarget(tx)}
-                    className={`text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 ${
-                      tx.isSettled
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300"
-                        : "border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
-                    }`}
+                    className="text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
                     title="Record a payment — full or partial"
                   >
                     <HandCoins className="w-3 h-3 shrink-0" />
                     <span>
-                      {(() => {
-                        if (settledAmt <= 0) return "Paid";
-                        if (tx.isSettled) return "Done";
-                        return `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`;
-                      })()}
+                      {settledAmt <= 0
+                        ? "Paid"
+                        : `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`}
                     </span>
                   </button>
+                )}
+                {mode === "debt" && tx.isSettled && (
+                  <span className="text-[10px] font-semibold px-2 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" /> Settled
+                  </span>
                 )}
 
                 <button
