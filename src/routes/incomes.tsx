@@ -292,26 +292,21 @@ function IncomesPage() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+      {/* Header — compact on mobile */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground truncate">
             {isIncome ? "Incomes" : "Debts & Liabilities"}
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 hidden sm:block">
             {isIncome
               ? "Browse, filter and audit all revenue entries."
               : "Track loans, lenders, borrowings and settlement status."}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={exportToCSV}
-            className="text-xs h-9 flex-1 sm:flex-none"
-          >
+        <div className="flex items-center gap-2 shrink-0">
+          <Button variant="outline" size="sm" onClick={exportToCSV} className="text-xs h-9">
             <FileSpreadsheet className="w-4 h-4 mr-1.5 text-emerald-600" />
             <span className="sm:hidden">CSV</span>
             <span className="hidden sm:inline">Export CSV</span>
@@ -322,14 +317,15 @@ function IncomesPage() {
               setEditingTransaction(null);
               setIsAddModalOpen(true);
             }}
-            className={`shadow-sm font-semibold transition-all h-9 flex-1 sm:flex-none ${
+            className={`shadow-sm font-semibold transition-all h-9 text-xs sm:text-sm ${
               isIncome
                 ? "bg-blue-600 hover:bg-blue-700 text-white"
                 : "bg-rose-600 hover:bg-rose-700 text-white"
             }`}
           >
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add {isIncome ? "Income" : "Debt"}
+            <Plus className="w-4 h-4 mr-1" />
+            <span className="hidden sm:inline">Add {isIncome ? "Income" : "Debt"}</span>
+            <span className="sm:hidden">Add</span>
           </Button>
         </div>
       </div>
@@ -494,55 +490,54 @@ function IncomesPage() {
         )}
       </div>
 
-      {/* Total Filtered Highlights Banner (replica of the blue banner from screenshot) */}
+      {/* Total Filtered Highlights Banner — compact */}
       <div
-        className={`rounded-2xl p-5 border-l-4 shadow-xs transition-colors ${
+        className={`rounded-2xl p-4 sm:p-5 border-l-4 shadow-xs transition-colors ${
           isIncome
             ? "border-l-blue-600 bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50"
             : "border-l-rose-600 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50"
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <p
-              className={`text-xs font-semibold uppercase tracking-wider ${
+              className={`text-[10px] sm:text-xs font-semibold uppercase tracking-wider ${
                 isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400"
               }`}
             >
               Total {isIncome ? "Income" : "Debt"} (Filtered)
             </p>
             <h3
-              className={`text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5 ${
+              className={`text-xl sm:text-3xl font-extrabold tracking-tight mt-0.5 truncate ${
                 isIncome ? "text-blue-950 dark:text-blue-100" : "text-rose-950 dark:text-rose-100"
               }`}
             >
               {formatAmount(totalFilteredAmount)}
             </h3>
             {isIncome && (
-              <div className="flex items-center gap-3 text-xs mt-1.5 text-muted-foreground">
+              <div className="flex items-center gap-2 text-[11px] sm:text-xs mt-1 text-muted-foreground">
                 <span className="text-emerald-600 font-medium">
-                  +{formatAmount(totalReceivedFiltered)} earned
+                  +{formatAmount(totalReceivedFiltered)}
                 </span>
                 {totalGivenFiltered > 0 && (
                   <span className="text-blue-600 font-medium">
-                    -{formatAmount(totalGivenFiltered)} disbursed
+                    -{formatAmount(totalGivenFiltered)}
                   </span>
                 )}
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-end gap-2 shrink-0">
             <span
-              className={`text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full ${
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                 isIncome
                   ? "bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300"
                   : "bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-300"
               }`}
             >
-              {filteredTransactions.length} transactions
+              {filteredTransactions.length}
             </span>
-
             {selectedIds.size > 0 && (
               <Button
                 variant="destructive"
@@ -550,8 +545,7 @@ function IncomesPage() {
                 onClick={handleBulkDelete}
                 className="text-xs h-8"
               >
-                <Trash2 className="w-3.5 h-3.5 mr-1" />
-                Delete Selected ({selectedIds.size})
+                <Trash2 className="w-3.5 h-3.5 mr-1" />({selectedIds.size})
               </Button>
             )}
           </div>

@@ -1,7 +1,14 @@
-import { ReactNode } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { ReactNode, useState } from "react";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useApp } from "@/lib/store";
 import { TransactionModal } from "@/components/TransactionModal";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 import {
   Wallet,
   ArrowRightLeft,
@@ -10,13 +17,13 @@ import {
   PieChart,
   Settings,
   Plus,
-  Coins,
   Sparkles,
-  TrendingUp,
   PiggyBank,
   Gem,
   CreditCard,
   ShoppingBag,
+  MoreHorizontal,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -24,69 +31,111 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+interface NavItem {
+  to: string;
+  label: string;
+  shortLabel?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  active: boolean;
+  group: "primary" | "more";
+  color?: string;
+}
+
 export function AppShell({ children }: AppShellProps) {
-  const { mode, toggleMode, setIsAddModalOpen, setEditingTransaction, formatAmount } = useApp();
+  const { mode, toggleMode, setIsAddModalOpen, setEditingTransaction } = useApp();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
+  const navigate = useNavigate();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const isIncome = mode === "income";
 
-  const navItems = [
+  const navItems: NavItem[] = [
     {
       to: "/",
-      label: "Dashboard",
+      label: "Home",
       icon: LayoutDashboard,
       active: currentPath === "/",
+      group: "primary",
     },
     {
       to: "/incomes",
       label: isIncome ? "Incomes" : "Debts",
+      shortLabel: isIncome ? "Income" : "Debt",
       icon: List,
       active: currentPath.startsWith("/incomes"),
+      group: "primary",
+      color: isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400",
+    },
+    {
+      to: "/analytics",
+      label: "Insights",
+      shortLabel: "Stats",
+      icon: PieChart,
+      active: currentPath.startsWith("/analytics"),
+      group: "primary",
+      color: "text-amber-600 dark:text-amber-400",
     },
     {
       to: "/wealth",
       label: "Wealth",
       icon: Gem,
       active: currentPath.startsWith("/wealth"),
+      group: "more",
+      color: "text-emerald-600 dark:text-emerald-400",
     },
     {
       to: "/investments",
       label: "Investments",
+      shortLabel: "Invest",
       icon: PiggyBank,
       active: currentPath.startsWith("/investments"),
+      group: "more",
+      color: "text-violet-600 dark:text-violet-400",
     },
     {
       to: "/emis",
       label: "EMIs",
       icon: CreditCard,
       active: currentPath.startsWith("/emis"),
+      group: "more",
+      color: "text-teal-600 dark:text-teal-400",
     },
     {
       to: "/purchases",
       label: "Purchases",
+      shortLabel: "Buys",
       icon: ShoppingBag,
       active: currentPath.startsWith("/purchases"),
-    },
-    {
-      to: "/analytics",
-      label: "Analytics",
-      icon: PieChart,
-      active: currentPath.startsWith("/analytics"),
+      group: "more",
+      color: "text-pink-600 dark:text-pink-400",
     },
     {
       to: "/settings",
       label: "Settings",
       icon: Settings,
       active: currentPath.startsWith("/settings"),
+      group: "more",
+      color: "text-slate-500 dark:text-slate-400",
     },
   ];
+
+  const primaryItems = navItems.filter((n) => n.group === "primary");
+  const moreItems = navItems.filter((n) => n.group === "more");
+  const anyMoreActive = moreItems.some((n) => n.active);
+
+  // Desktop nav items = all
+  const desktopItems = navItems;
+
+  const go = (to: string) => {
+    setMoreOpen(false);
+    navigate({ to });
+  };
 
   return (
     <div className="flex flex-col h-screen bg-background md:flex-row overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 bg-card border-r border-border shrink-0 select-none">
-        {/* Brand */}
         <div className="p-6 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 group">
             <div
@@ -109,7 +158,6 @@ export function AppShell({ children }: AppShellProps) {
           </Link>
         </div>
 
-        {/* Switch Mode Button (as in the original app) */}
         <div className="px-4 mb-2">
           <button
             onClick={toggleMode}
@@ -124,7 +172,6 @@ export function AppShell({ children }: AppShellProps) {
           </button>
         </div>
 
-        {/* Quick Add CTA */}
         <div className="px-4 mb-4">
           <Button
             onClick={() => {
@@ -142,9 +189,8 @@ export function AppShell({ children }: AppShellProps) {
           </Button>
         </div>
 
-        {/* Navigation */}
         <nav className="flex-1 px-3 space-y-1.5 py-2">
-          {navItems.map((item) => {
+          {desktopItems.map((item) => {
             const Icon = item.icon;
             return (
               <Link
@@ -152,19 +198,13 @@ export function AppShell({ children }: AppShellProps) {
                 to={item.to}
                 className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   item.active
-                    ? isIncome
-                      ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold shadow-xs"
-                      : "text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 font-semibold shadow-xs"
+                    ? "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 ${
-                    item.active
-                      ? isIncome
-                        ? "text-blue-600 dark:text-blue-400"
-                        : "text-rose-600 dark:text-rose-400"
-                      : "text-muted-foreground"
+                    item.active ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground"
                   }`}
                 />
                 <span>{item.label}</span>
@@ -173,7 +213,6 @@ export function AppShell({ children }: AppShellProps) {
           })}
         </nav>
 
-        {/* Pro Insights Box in Sidebar */}
         <div className="p-4 m-3 rounded-xl border border-border bg-gradient-to-br from-card to-muted/40">
           <div className="flex items-center gap-2 mb-1.5">
             <Sparkles className="w-3.5 h-3.5 text-blue-500" />
@@ -188,124 +227,122 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto pb-28 md:pb-8 flex flex-col">
-        {/* Top bar for mobile header */}
-        <header className="md:hidden flex items-center justify-between px-4 py-2.5 border-b border-border bg-card/95 backdrop-blur-md sticky top-0 z-40">
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`p-2 rounded-lg text-white ${isIncome ? "bg-blue-600" : "bg-rose-600"}`}
-            >
-              <Wallet className="w-4 h-4" />
+      <main className="flex-1 overflow-y-auto pb-2 md:pb-8 flex flex-col">
+        {/* Mobile header — compact, single row */}
+        <header className="md:hidden sticky top-0 z-40 bg-card/95 backdrop-blur-md border-b border-border">
+          <div className="flex items-center justify-between px-4 py-2.5">
+            <Link to="/" className="flex items-center gap-2">
+              <div
+                className={`p-1.5 rounded-lg text-white ${isIncome ? "bg-blue-600" : "bg-rose-600"}`}
+              >
+                <Wallet className="w-4 h-4" />
+              </div>
+              <span className="text-sm font-bold text-foreground">
+                {isIncome ? "Income" : "Debt"}Tracker
+              </span>
+            </Link>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={toggleMode}
+                className="text-[11px] px-2 py-1.5 rounded-lg border border-border font-medium bg-muted/50 flex items-center gap-1"
+                aria-label="Switch mode"
+              >
+                <ArrowRightLeft className="w-3 h-3" />
+                <span>{isIncome ? "Debt" : "Income"}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setEditingTransaction(null);
+                  setIsAddModalOpen(true);
+                }}
+                className={`p-2 rounded-lg text-white shadow-xs ${
+                  isIncome ? "bg-blue-600" : "bg-rose-600"
+                }`}
+                aria-label="Add transaction"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                {isIncome ? "IncomeTracker" : "DebtTracker"}
-              </h2>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleMode}
-              className="text-xs px-2.5 py-1.5 rounded-lg border border-border font-medium bg-muted/60 flex items-center gap-1.5"
-            >
-              <ArrowRightLeft className="w-3 h-3" />
-              <span>{isIncome ? "Debt" : "Income"}</span>
-            </button>
-            <Button
-              size="sm"
-              onClick={() => {
-                setEditingTransaction(null);
-                setIsAddModalOpen(true);
-              }}
-              className={isIncome ? "bg-blue-600 text-white" : "bg-rose-600 text-white"}
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
           </div>
         </header>
 
-        {/* Page Content */}
-        <div className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1">{children}</div>
+        {/* Page Content — tighter mobile padding with bottom-nav clearance */}
+        <div className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1 pb-20 md:pb-8">
+          {children}
+        </div>
       </main>
 
-      {/* Mobile Bottom Navigation — fixed tab bar with all sections visible */}
+      {/* Mobile Bottom Nav — 5 slots: Home, Income/Debt, Insights, Add (FAB-like), More */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-stretch">
-          {(
-            [
-              { to: "/", label: "Home", icon: LayoutDashboard, active: currentPath === "/" },
-              {
-                to: "/incomes",
-                label: isIncome ? "Income" : "Debts",
-                icon: List,
-                active: currentPath.startsWith("/incomes"),
-              },
-              {
-                to: "/wealth",
-                label: "Wealth",
-                icon: Gem,
-                active: currentPath.startsWith("/wealth"),
-              },
-              {
-                to: "/investments",
-                label: "Invest",
-                icon: PiggyBank,
-                active: currentPath.startsWith("/investments"),
-              },
-              {
-                to: "/emis",
-                label: "EMIs",
-                icon: CreditCard,
-                active: currentPath.startsWith("/emis"),
-              },
-              {
-                to: "/purchases",
-                label: "Buys",
-                icon: ShoppingBag,
-                active: currentPath.startsWith("/purchases"),
-              },
-              {
-                to: "/analytics",
-                label: "Stats",
-                icon: PieChart,
-                active: currentPath.startsWith("/analytics"),
-              },
-              {
-                to: "/settings",
-                label: "Settings",
-                icon: Settings,
-                active: currentPath.startsWith("/settings"),
-              },
-            ] as const
-          ).map((item) => {
+        <div className="flex items-stretch h-14">
+          {primaryItems.map((item) => {
             const Icon = item.icon;
-            const activeColor =
-              item.to === "/wealth"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : item.to === "/investments"
-                  ? "text-violet-600 dark:text-violet-400"
-                  : item.to === "/emis"
-                    ? "text-teal-600 dark:text-teal-400"
-                    : item.to === "/purchases"
-                      ? "text-pink-600 dark:text-pink-400"
-                      : isIncome
-                        ? "text-blue-600 dark:text-blue-400"
-                        : "text-rose-600 dark:text-rose-400";
+            const colorClass =
+              item.color ??
+              (isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400");
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex-1 flex flex-col items-center justify-center py-2 gap-1 text-[9px] font-medium min-w-0 transition-colors ${
-                  item.active ? activeColor : "text-muted-foreground"
+                className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+                  item.active ? colorClass : "text-muted-foreground"
                 }`}
               >
-                <Icon className="w-[18px] h-[18px] shrink-0" />
-                <span className="truncate max-w-full leading-tight">{item.label}</span>
+                <Icon className="w-[20px] h-[20px] shrink-0" />
+                <span className="leading-tight">{item.shortLabel ?? item.label}</span>
               </Link>
             );
           })}
+
+          {/* More button */}
+          <button
+            onClick={() => setMoreOpen(true)}
+            className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+              anyMoreActive ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+            }`}
+          >
+            <MoreHorizontal className="w-[20px] h-[20px] shrink-0" />
+            <span className="leading-tight">More</span>
+          </button>
         </div>
       </nav>
+
+      {/* More sheet — secondary sections */}
+      <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+        <SheetContent side="bottom" className="rounded-t-2xl p-5 pb-8">
+          <SheetHeader className="text-left mb-3">
+            <SheetTitle className="text-base">More Sections</SheetTitle>
+            <SheetDescription className="text-xs">
+              Wealth, investments, EMIs, purchases and settings
+            </SheetDescription>
+          </SheetHeader>
+          <div className="grid grid-cols-2 gap-2.5">
+            {moreItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.to}
+                  onClick={() => go(item.to)}
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors ${
+                    item.active
+                      ? "border-amber-300 bg-amber-50/60 dark:bg-amber-950/30"
+                      : "border-border bg-card hover:bg-muted/50"
+                  }`}
+                >
+                  <div className={`p-2 rounded-lg bg-muted/60 ${item.color ?? ""}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-foreground truncate">{item.label}</p>
+                    <p className="text-[10px] text-muted-foreground">Open section</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Global Add/Edit Modal */}
       <TransactionModal />

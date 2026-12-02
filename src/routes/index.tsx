@@ -10,23 +10,14 @@ import {
   Coins,
   ArrowUpRight,
   ArrowDownLeft,
-  Calendar,
-  Building,
-  Briefcase,
-  Layers,
   Sparkles,
   PieChart,
   CheckCircle2,
-  Clock,
-  Target,
   Zap,
-  ArrowUpDown,
-  Filter,
-  Eye,
-  SlidersHorizontal,
+  Target,
+  Briefcase,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { RecentByCategory } from "@/components/RecentByCategory";
 
 export const Route = createFileRoute("/")({
@@ -48,6 +39,42 @@ export const Route = createFileRoute("/")({
   component: DashboardPage,
 });
 
+function MiniStatCard({
+  label,
+  value,
+  sub,
+  icon: Icon,
+  color,
+  hint,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  hint?: string;
+}) {
+  return (
+    <div
+      title={hint}
+      className="shrink-0 w-[150px] sm:w-[170px] p-4 rounded-2xl border border-border bg-card shadow-xs snap-start"
+    >
+      <div className="flex items-center justify-between mb-2.5">
+        <div className={`p-1.5 rounded-lg ${color}`}>
+          <Icon className="w-4 h-4" />
+        </div>
+      </div>
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <p className="text-lg font-extrabold text-foreground tracking-tight mt-0.5 truncate">
+        {value}
+      </p>
+      {sub && <p className="text-[10px] text-muted-foreground mt-0.5 truncate">{sub}</p>}
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const {
     mode,
@@ -63,15 +90,11 @@ export function DashboardPage() {
 
   const isIncome = mode === "income";
 
-  // Filter transactions by current mode
   const modeTx = useMemo(() => transactions.filter((t) => t.mode === mode), [transactions, mode]);
 
-  // Current Month calculations
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth(); // 0 to 11
-
-  // Last Month calculations
+  const currentMonth = now.getMonth();
   const lastMonthDate = new Date(currentYear, currentMonth - 1, 1);
   const lastMonthYear = lastMonthDate.getFullYear();
   const lastMonth = lastMonthDate.getMonth();
@@ -80,77 +103,72 @@ export function DashboardPage() {
     const d = new Date(txDateStr);
     return d.getFullYear() === currentYear && d.getMonth() === currentMonth;
   };
-
   const isLastMonthTx = (txDateStr: string) => {
     const d = new Date(txDateStr);
     return d.getFullYear() === lastMonthYear && d.getMonth() === lastMonth;
   };
 
-  // Metrics for Income Mode
-  const currentMonthReceived = useMemo(() => {
-    return modeTx
-      .filter((t) => isCurrentMonthTx(t.date) && t.flowType === "received")
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
+  const currentMonthReceived = useMemo(
+    () =>
+      modeTx
+        .filter((t) => isCurrentMonthTx(t.date) && t.flowType === "received")
+        .reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const lastMonthReceived = useMemo(
+    () =>
+      modeTx
+        .filter((t) => isLastMonthTx(t.date) && t.flowType === "received")
+        .reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const totalGivenAllTime = useMemo(
+    () => modeTx.filter((t) => t.flowType === "given").reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const totalReceivedAllTime = useMemo(
+    () => modeTx.filter((t) => t.flowType === "received").reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
 
-  const lastMonthReceived = useMemo(() => {
-    return modeTx
-      .filter((t) => isLastMonthTx(t.date) && t.flowType === "received")
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
-
-  const totalGivenAllTime = useMemo(() => {
-    return modeTx.filter((t) => t.flowType === "given").reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
-
-  const totalReceivedAllTime = useMemo(() => {
-    return modeTx.filter((t) => t.flowType === "received").reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
-
-  // MoM growth percentage
   const momGrowth = useMemo(() => {
-    if (lastMonthReceived > 0) {
+    if (lastMonthReceived > 0)
       return ((currentMonthReceived - lastMonthReceived) / lastMonthReceived) * 100;
-    }
     return currentMonthReceived > 0 ? 100 : 0;
   }, [currentMonthReceived, lastMonthReceived]);
 
-  // Income Goal Completion
   const goalProgress = Math.min(
     Math.round((currentMonthReceived / Math.max(monthlyIncomeGoal, 1)) * 100),
     100,
   );
 
-  // Debt metrics if mode === "debt"
-  const totalBorrowedOwed = useMemo(() => {
-    return modeTx
-      .filter((t) => t.flowType === "received" && !t.isSettled)
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
+  const totalBorrowedOwed = useMemo(
+    () =>
+      modeTx
+        .filter((t) => t.flowType === "received" && !t.isSettled)
+        .reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const totalLentReceivable = useMemo(
+    () =>
+      modeTx
+        .filter((t) => t.flowType === "given" && !t.isSettled)
+        .reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
+  const totalSettledDebt = useMemo(
+    () => modeTx.filter((t) => t.isSettled).reduce((sum, t) => sum + t.amount, 0),
+    [modeTx],
+  );
 
-  const totalLentReceivable = useMemo(() => {
-    return modeTx
-      .filter((t) => t.flowType === "given" && !t.isSettled)
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
-
-  const totalSettledDebt = useMemo(() => {
-    return modeTx.filter((t) => t.isSettled).reduce((sum, t) => sum + t.amount, 0);
-  }, [modeTx]);
-
-  // Average ticket size
   const averageTicket = useMemo(() => {
     if (modeTx.length === 0) return 0;
-    const total = modeTx.reduce((sum, t) => sum + t.amount, 0);
-    return Math.round(total / modeTx.length);
+    return Math.round(modeTx.reduce((sum, t) => sum + t.amount, 0) / modeTx.length);
   }, [modeTx]);
 
-  // Dominant category
   const dominantCategory = useMemo(() => {
     const map = new Map<string, number>();
-    modeTx.forEach((t) => {
-      map.set(t.category, (map.get(t.category) || 0) + t.amount);
-    });
+    modeTx.forEach((t) => map.set(t.category, (map.get(t.category) || 0) + t.amount));
     let topName = "None";
     let topVal = 0;
     map.forEach((val, key) => {
@@ -162,369 +180,235 @@ export function DashboardPage() {
     return { name: topName, amount: topVal };
   }, [modeTx]);
 
-  // Filter option on Dashboard recent list
   const [recentFilter, setRecentFilter] = useState<"all" | "received" | "given">("all");
-
   const recentTransactions = useMemo(() => {
     let list = [...modeTx];
-    if (recentFilter !== "all") {
-      list = list.filter((t) => t.flowType === recentFilter);
-    }
+    if (recentFilter !== "all") list = list.filter((t) => t.flowType === recentFilter);
     return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
   }, [modeTx, recentFilter]);
 
-  // Category map for quick color lookup
   const categoryColorMap = useMemo(() => {
     const map = new Map<string, string>();
     categories.forEach((c) => map.set(c.name, c.color));
     return map;
   }, [categories]);
 
-  // Recent transactions grouped by category (category is the main heading,
-  // tags / counterparty / notes sit underneath each entry)
-  const recentByCategory = useMemo(() => {
-    const list = recentTransactions;
-    const groups = new Map<string, typeof list>();
-    list.forEach((t) => {
-      const arr = groups.get(t.category) ?? [];
-      arr.push(t);
-      groups.set(t.category, arr);
-    });
-    return Array.from(groups.entries()).sort((a, b) => {
-      const sumA = a[1].reduce((s, t) => s + t.amount, 0);
-      const sumB = b[1].reduce((s, t) => s + t.amount, 0);
-      return sumB - sumA;
-    });
-  }, [recentTransactions]);
+  // Hero values
+  const heroValue = isIncome ? currentMonthReceived : totalBorrowedOwed;
+  const heroLabel = isIncome ? "Income This Month" : "I Owe (Borrowed)";
+  const heroSub = isIncome
+    ? `${momGrowth >= 0 ? "+" : ""}${momGrowth.toFixed(1)}% vs last month`
+    : `${modeTx.filter((t) => t.flowType === "received" && !t.isSettled).length} active liabilities`;
 
   return (
-    <div className="space-y-6">
-      {/* Header section with Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div className="space-y-5 sm:space-y-6">
+      {/* Compact header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span
-              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+              className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                 isIncome
                   ? "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
                   : "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
               }`}
             >
-              {isIncome ? "Income & Cashflow Mode" : "Debt & Liability Mode"}
+              {isIncome ? "Income Mode" : "Debt Mode"}
             </span>
-            <span className="text-xs text-muted-foreground">• Live Realtime</span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground truncate">
             {isIncome ? "Income Dashboard" : "Debt Dashboard"}
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            {isIncome
-              ? "Live overview of revenue streams, monthly growth, and liquidity velocity."
-              : "Keep track of active liabilities, loans owed to you, and cleared balances."}
-          </p>
         </div>
-
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <Link to="/analytics">
-            <Button variant="outline" size="sm" className="h-9 font-medium text-xs">
+            <Button variant="outline" size="sm" className="h-9 text-xs font-medium">
               <PieChart className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
-              Insights
+              <span className="hidden sm:inline">Insights</span>
+              <span className="sm:hidden">Stats</span>
             </Button>
           </Link>
-
           <Button
             onClick={() => {
               setEditingTransaction(null);
               setIsAddModalOpen(true);
             }}
-            className={`shadow-sm font-semibold transition-all h-9 text-xs sm:text-sm ${
+            className={`shadow-sm font-semibold h-9 text-xs sm:text-sm ${
               isIncome
                 ? "bg-blue-600 hover:bg-blue-700 text-white"
                 : "bg-rose-600 hover:bg-rose-700 text-white"
             }`}
           >
-            <Plus className="w-4 h-4 mr-1.5" />
-            Add {isIncome ? "Income" : "Debt"}
+            <Plus className="w-4 h-4 mr-1" />
+            <span className="hidden sm:inline">Add {isIncome ? "Income" : "Debt"}</span>
+            <span className="sm:hidden">Add</span>
           </Button>
         </div>
       </div>
 
-      {/* Main 3 Hero KPI Cards (Exact replica of original app styling + enhanced gradients & details) */}
-      {isIncome ? (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {/* Current Month Card */}
-          <div className="rounded-2xl shadow-md border-0 p-5 sm:p-6 text-white bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 relative overflow-hidden group">
-            <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-                <TrendingUp className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-blue-100 bg-blue-900/40 border border-white/15">
-                Current Month
-              </span>
-            </div>
-            <p className="text-sm mb-1 text-blue-100 font-medium">Total Income</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {formatAmount(currentMonthReceived)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-blue-100">
-              <span className="flex items-center gap-1 font-semibold">
-                {momGrowth >= 0 ? "+" : ""}
-                {momGrowth.toFixed(1)}% vs last month
-              </span>
-              <span>{now.toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
-            </div>
+      {/* Hero KPI — single prominent card */}
+      <div
+        className={`rounded-2xl shadow-md p-5 sm:p-6 text-white relative overflow-hidden ${
+          isIncome
+            ? "bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800"
+            : "bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900"
+        }`}
+      >
+        <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="flex items-start justify-between mb-3 relative">
+          <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
+            {isIncome ? <TrendingUp className="w-6 h-6" /> : <ArrowDownLeft className="w-6 h-6" />}
           </div>
-
-          {/* Last Month Card */}
-          <div className="rounded-2xl shadow-xs p-6 bg-card border border-border hover:border-border/80 transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-muted rounded-xl">
-                <History className="w-6 h-6 text-muted-foreground" />
-              </div>
-              <span className="text-xs font-semibold text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
-                Last Month
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground mb-1 font-medium">Total Income</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              {formatAmount(lastMonthReceived)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span>Previous period total</span>
-              <span>
-                {lastMonthDate.toLocaleDateString("en-US", { month: "short", year: "numeric" })}
-              </span>
-            </div>
-          </div>
-
-          {/* Total Income Given Card */}
-          <div className="rounded-2xl shadow-xs p-6 bg-card border border-border hover:border-border/80 transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-purple-500/10 dark:bg-purple-950/40 rounded-xl">
-                <Wallet className="w-6 h-6 text-purple-600 dark:text-purple-400" />
-              </div>
-              <span className="text-xs font-semibold text-purple-700 dark:text-purple-300 bg-purple-500/10 px-2.5 py-1 rounded-full">
-                Disbursed / Shared
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground mb-1 font-medium">Total Income Given</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              {formatAmount(totalGivenAllTime)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span>All-time given out</span>
-              <span className="font-semibold text-purple-600 dark:text-purple-400">
-                {modeTx.filter((t) => t.flowType === "given").length} entries
-              </span>
-            </div>
-          </div>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15">
+            {isIncome ? "Current Month" : "Active Liabilities"}
+          </span>
         </div>
-      ) : (
-        /* Debt Mode 3 Hero Cards */
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {/* I Owe */}
-          <div className="rounded-2xl shadow-md border-0 p-5 sm:p-6 text-white bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900 relative overflow-hidden group">
-            <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-                <ArrowDownLeft className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full text-rose-100 bg-rose-900/40 border border-white/15">
-                Active Liabilities
-              </span>
-            </div>
-            <p className="text-sm mb-1 text-rose-100 font-medium">I Owe (Borrowed)</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              {formatAmount(totalBorrowedOwed)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-rose-100">
-              <span>Outstanding balance to repay</span>
-              <span className="font-semibold">
-                {modeTx.filter((t) => t.flowType === "received" && !t.isSettled).length} active
-              </span>
-            </div>
-          </div>
+        <p className="text-sm text-white/80 font-medium">{heroLabel}</p>
+        <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+          {formatAmount(heroValue)}
+        </h3>
+        <p className="text-xs sm:text-sm text-white/80 mt-2">{heroSub}</p>
 
-          {/* I Lent */}
-          <div className="rounded-2xl shadow-xs p-6 bg-card border border-border hover:border-border/80 transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-emerald-500/10 rounded-xl">
-                <ArrowUpRight className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 px-2.5 py-1 rounded-full">
-                Receivables
-              </span>
+        {/* Goal progress bar (income mode) */}
+        {isIncome && (
+          <div className="mt-4 pt-3 border-t border-white/15">
+            <div className="flex items-center justify-between text-xs text-white/80 mb-1.5">
+              <span>Monthly goal</span>
+              <span className="font-bold">{goalProgress}%</span>
             </div>
-            <p className="text-sm text-muted-foreground mb-1 font-medium">I Lent (To Collect)</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              {formatAmount(totalLentReceivable)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span>Amounts others owe you</span>
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                {modeTx.filter((t) => t.flowType === "given" && !t.isSettled).length} pending
-              </span>
+            <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-white rounded-full transition-all duration-500"
+                style={{ width: `${goalProgress}%` }}
+              />
             </div>
-          </div>
-
-          {/* Settled Debts */}
-          <div className="rounded-2xl shadow-xs p-6 bg-card border border-border hover:border-border/80 transition-all">
-            <div className="flex items-center justify-between mb-4">
-              <div className="p-2.5 bg-blue-500/10 rounded-xl">
-                <CheckCircle2 className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-              </div>
-              <span className="text-xs font-semibold text-blue-700 dark:text-blue-300 bg-blue-500/10 px-2.5 py-1 rounded-full">
-                Resolved
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground mb-1 font-medium">Settled Debts</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-              {formatAmount(totalSettledDebt)}
-            </h3>
-            <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span>Cleared and completed</span>
-              <span className="font-semibold text-blue-600 dark:text-blue-400">
-                {modeTx.filter((t) => t.isSettled).length} cleared
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Enhanced Cards Section: Interesting Insights & Intelligence */}
-      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
-        {/* All-time Earnings or Volume */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              {isIncome ? "All-Time Earned" : "Total Debt Volume"}
-            </span>
-            <p className="text-xl font-extrabold text-foreground">
-              {isIncome
-                ? formatAmount(totalReceivedAllTime)
-                : formatAmount(totalBorrowedOwed + totalLentReceivable)}
-            </p>
-            <span className="text-[11px] text-muted-foreground block">
-              Cumulative lifetime volume
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
-            <Coins className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Dominant Category Stream */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
-          <div className="space-y-1 max-w-[70%]">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              {isIncome ? "Top Revenue Stream" : "Main Liability Source"}
-            </span>
-            <p className="text-xl font-extrabold text-foreground truncate">
-              {dominantCategory.name}
-            </p>
-            <span className="text-[11px] text-muted-foreground block truncate">
-              {formatAmount(dominantCategory.amount)} generated
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 shrink-0">
-            <Briefcase className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Average Transaction Size */}
-        <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Average Transaction
-            </span>
-            <p className="text-xl font-extrabold text-foreground">{formatAmount(averageTicket)}</p>
-            <span className="text-[11px] text-muted-foreground block">
-              Across {modeTx.length} recorded items
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-            <Zap className="w-5 h-5" />
-          </div>
-        </div>
-
-        {/* Monthly Target Gauge (for income) or Net Position (for debt) */}
-        {isIncome ? (
-          <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Monthly Goal
-              </span>
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">
-                {goalProgress}%
-              </span>
-            </div>
-            <div className="my-2">
-              <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-blue-600 h-full rounded-full transition-all duration-500"
-                  style={{ width: `${goalProgress}%` }}
-                />
-              </div>
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between text-[11px] text-white/70 mt-1.5">
               <span>{formatAmount(currentMonthReceived)}</span>
-              <span>Target: {formatAmount(monthlyIncomeGoal)}</span>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 sm:p-5 rounded-2xl border border-border bg-card/60 backdrop-blur-xs flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Net Position
-              </span>
-              <p
-                className={`text-xl font-extrabold ${
-                  totalLentReceivable >= totalBorrowedOwed
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-rose-600 dark:text-rose-400"
-                }`}
-              >
-                {totalLentReceivable >= totalBorrowedOwed ? "+" : "-"}
-                {formatAmount(Math.abs(totalLentReceivable - totalBorrowedOwed))}
-              </p>
-              <span className="text-[11px] text-muted-foreground block">
-                {totalLentReceivable >= totalBorrowedOwed
-                  ? "Surplus receivable"
-                  : "Net liability exposure"}
-              </span>
-            </div>
-            <div
-              className={`p-3 rounded-xl shrink-0 ${
-                totalLentReceivable >= totalBorrowedOwed
-                  ? "bg-emerald-500/10 text-emerald-600"
-                  : "bg-rose-500/10 text-rose-600"
-              }`}
-            >
-              <Target className="w-5 h-5" />
+              <span>Target {formatAmount(monthlyIncomeGoal)}</span>
             </div>
           </div>
         )}
       </div>
 
+      {/* Horizontal scroll insight cards — snap carousel */}
+      <div className="-mx-3 sm:mx-0">
+        <div className="flex items-center justify-between px-3 sm:px-0 mb-2">
+          <h3 className="text-sm font-bold text-foreground tracking-tight flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-blue-600" />
+            Quick Insights
+          </h3>
+          <span className="text-[10px] text-muted-foreground">swipe →</span>
+        </div>
+        <div className="flex gap-3 overflow-x-auto pb-2 px-3 sm:px-0 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {isIncome ? (
+            <>
+              <MiniStatCard
+                label="Last Month"
+                value={formatAmount(lastMonthReceived)}
+                sub={lastMonthDate.toLocaleDateString("en-US", { month: "short", year: "numeric" })}
+                icon={History}
+                color="bg-muted text-muted-foreground"
+                hint="Total income received during the previous calendar month"
+              />
+              <MiniStatCard
+                label="All-Time Earned"
+                value={formatAmount(totalReceivedAllTime)}
+                sub="cumulative total"
+                icon={Coins}
+                color="bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                hint="Sum of every received income entry ever recorded"
+              />
+              <MiniStatCard
+                label="Income Given"
+                value={formatAmount(totalGivenAllTime)}
+                sub={`${modeTx.filter((t) => t.flowType === "given").length} entries`}
+                icon={ArrowUpRight}
+                color="bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                hint="Amounts disbursed / shared out across all time"
+              />
+              <MiniStatCard
+                label="Avg Transaction"
+                value={formatAmount(averageTicket)}
+                sub={`across ${modeTx.length} items`}
+                icon={Zap}
+                color="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                hint="Mean amount across all records in this mode"
+              />
+              <MiniStatCard
+                label="Top Stream"
+                value={dominantCategory.name}
+                sub={formatAmount(dominantCategory.amount)}
+                icon={Briefcase}
+                color="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                hint="The category contributing the most total amount"
+              />
+            </>
+          ) : (
+            <>
+              <MiniStatCard
+                label="I Lent"
+                value={formatAmount(totalLentReceivable)}
+                sub={`${modeTx.filter((t) => t.flowType === "given" && !t.isSettled).length} pending`}
+                icon={ArrowUpRight}
+                color="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                hint="Amounts others owe you — receivable, not yet collected"
+              />
+              <MiniStatCard
+                label="Settled"
+                value={formatAmount(totalSettledDebt)}
+                sub={`${modeTx.filter((t) => t.isSettled).length} cleared`}
+                icon={CheckCircle2}
+                color="bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                hint="Debts and loans fully resolved / cleared"
+              />
+              <MiniStatCard
+                label="Net Position"
+                value={`${totalLentReceivable >= totalBorrowedOwed ? "+" : "-"}${formatAmount(
+                  Math.abs(totalLentReceivable - totalBorrowedOwed),
+                )}`}
+                sub={totalLentReceivable >= totalBorrowedOwed ? "surplus" : "exposure"}
+                icon={Target}
+                color={
+                  totalLentReceivable >= totalBorrowedOwed
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                }
+                hint="Lent receivable minus borrowed owed — your net balance"
+              />
+              <MiniStatCard
+                label="Avg Debt"
+                value={formatAmount(averageTicket)}
+                sub={`across ${modeTx.length} items`}
+                icon={Zap}
+                color="bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                hint="Mean amount across all debt / liability records"
+              />
+              <MiniStatCard
+                label="Main Source"
+                value={dominantCategory.name}
+                sub={formatAmount(dominantCategory.amount)}
+                icon={Briefcase}
+                color="bg-purple-500/10 text-purple-600 dark:text-purple-400"
+                hint="The category contributing the most total liability"
+              />
+            </>
+          )}
+        </div>
+      </div>
+
       {/* Recent Transactions List */}
-      <div className="space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-bold text-foreground tracking-tight">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
               Recent {isIncome ? "Incomes" : "Debts"}
             </h3>
-            <p className="text-xs text-muted-foreground">
-              Showing the latest logged activity with quick action controls
-            </p>
           </div>
-
-          <div className="flex items-center justify-between sm:justify-end gap-2">
-            {/* Quick Flow Filter */}
+          <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border text-xs">
               <button
                 onClick={() => setRecentFilter("all")}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors ${
                   recentFilter === "all"
                     ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground"
@@ -534,17 +418,17 @@ export function DashboardPage() {
               </button>
               <button
                 onClick={() => setRecentFilter("received")}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors ${
                   recentFilter === "received"
                     ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground"
                 }`}
               >
-                {isIncome ? "Earned" : "Borrowed"}
+                {isIncome ? "Earned" : "Owed"}
               </button>
               <button
                 onClick={() => setRecentFilter("given")}
-                className={`px-2.5 py-1 rounded-md transition-colors ${
+                className={`px-2 py-1 rounded-md transition-colors ${
                   recentFilter === "given"
                     ? "bg-card text-foreground font-semibold shadow-xs"
                     : "text-muted-foreground"
@@ -553,28 +437,25 @@ export function DashboardPage() {
                 {isIncome ? "Given" : "Lent"}
               </button>
             </div>
-
             <Link
               to="/incomes"
-              className="text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center group pl-2"
+              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center"
             >
-              View All
-              <ArrowRight className="w-3.5 h-3.5 ml-1 transition-transform group-hover:translate-x-0.5" />
+              <span className="hidden sm:inline">View All</span>
+              <ArrowRight className="w-3.5 h-3.5 sm:ml-0.5" />
             </Link>
           </div>
         </div>
 
         <div className="bg-card rounded-2xl shadow-xs border border-border overflow-hidden">
           {recentTransactions.length === 0 ? (
-            <div className="p-12 text-center">
+            <div className="p-10 text-center">
               <div className="inline-flex p-3 rounded-full bg-muted text-muted-foreground mb-3">
                 <Wallet className="w-6 h-6" />
               </div>
-              <p className="text-sm font-medium text-foreground">
-                No transactions yet for this filter
-              </p>
+              <p className="text-sm font-medium text-foreground">No transactions yet</p>
               <p className="text-xs text-muted-foreground mt-1 mb-4">
-                Start tracking your cash flow by adding your first transaction.
+                Start tracking your cash flow by adding your first entry.
               </p>
               <Button
                 size="sm"

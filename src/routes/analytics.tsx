@@ -280,12 +280,12 @@ function AnalyticsPage() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Title & Filters */}
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
             {isIncome ? "Income Analytics" : "Debt Analytics"}
           </h2>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 hidden sm:block">
             Visualize velocity, category distribution and historical trends. Tap a chart bar to
             drill into a month.
           </p>
