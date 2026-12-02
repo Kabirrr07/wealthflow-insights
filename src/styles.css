@@ -158,3 +158,13 @@
 @utility route-enter {
   animation: route-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Shimmer effect for the loader label */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}

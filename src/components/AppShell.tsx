@@ -26,6 +26,7 @@ import {
   MoreHorizontal,
   ChevronRight,
   HandCoins,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -81,12 +82,21 @@ export const AppShell = ({ children }: AppShellProps) => {
         color: "text-emerald-600 dark:text-emerald-400",
       },
       {
+        to: "/transactions",
+        label: "Transactions",
+        shortLabel: "All Txns",
+        icon: ClipboardList,
+        active: currentPath.startsWith("/transactions"),
+        group: "primary",
+        color: "text-amber-600 dark:text-amber-400",
+      },
+      {
         to: "/analytics",
         label: "Insights",
         shortLabel: "Stats",
         icon: PieChart,
         active: currentPath.startsWith("/analytics"),
-        group: "primary",
+        group: "more",
         color: "text-amber-600 dark:text-amber-400",
       },
       {

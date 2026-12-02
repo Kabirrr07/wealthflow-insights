@@ -18,6 +18,7 @@ import { Route as InvestmentsRouteImport } from './routes/investments'
 import { Route as LentRouteImport } from './routes/lent'
 import { Route as PurchasesRouteImport } from './routes/purchases'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as WealthRouteImport } from './routes/wealth'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TransactionsRoute = TransactionsRouteImport.update({
+  id: '/transactions',
+  path: '/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WealthRoute = WealthRouteImport.update({
   id: '/wealth',
   path: '/wealth',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
+  '/transactions': typeof TransactionsRoute
   '/wealth': typeof WealthRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
+  '/transactions': typeof TransactionsRoute
   '/wealth': typeof WealthRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
+  '/transactions': typeof TransactionsRoute
   '/wealth': typeof WealthRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/lent'
     | '/purchases'
     | '/settings'
+    | '/transactions'
     | '/wealth'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/lent'
     | '/purchases'
     | '/settings'
+    | '/transactions'
     | '/wealth'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/lent'
     | '/purchases'
     | '/settings'
+    | '/transactions'
     | '/wealth'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   LentRoute: typeof LentRoute
   PurchasesRoute: typeof PurchasesRoute
   SettingsRoute: typeof SettingsRoute
+  TransactionsRoute: typeof TransactionsRoute
   WealthRoute: typeof WealthRoute
 }
 
@@ -225,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/transactions': {
+      id: '/transactions'
+      path: '/transactions'
+      fullPath: '/transactions'
+      preLoaderRoute: typeof TransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wealth': {
       id: '/wealth'
       path: '/wealth'
@@ -245,6 +265,7 @@ const rootRouteChildren: RootRouteChildren = {
   LentRoute: LentRoute,
   PurchasesRoute: PurchasesRoute,
   SettingsRoute: SettingsRoute,
+  TransactionsRoute: TransactionsRoute,
   WealthRoute: WealthRoute,
 }
 export const routeTree = rootRouteImport
