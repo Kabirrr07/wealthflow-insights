@@ -234,10 +234,10 @@ function TransactionGroup({
 
       {/* Table Header (Desktop) */}
       <div className="hidden md:grid grid-cols-12 gap-3 px-6 py-3.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider bg-muted/30 border border-border rounded-t-xl items-center">
-        <div className="col-span-5">Title & Details</div>
+        <div className="col-span-4">Title & Details</div>
         <div className="col-span-2">Category & Channel</div>
         <div className="col-span-2">Date</div>
-        <div className="col-span-1 text-right">Amount</div>
+        <div className="col-span-2 text-right">Amount</div>
         <div className="col-span-2 text-right pr-1">Actions</div>
       </div>
 
@@ -356,14 +356,14 @@ function TransactionGroup({
               </div>
 
               {/* Mobile action row */}
-              <div className="flex md:hidden items-center justify-end gap-1.5 pt-1 flex-wrap">
+              <div className="flex md:hidden items-center justify-end gap-1.5 pt-2 border-t border-border/50 mt-1 flex-wrap">
                 {mode === "debt" && !tx.isSettled && (
                   <button
                     onClick={() => setSettleTarget(tx)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded border transition-colors cursor-pointer border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5 border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300"
                   >
-                    <span className="flex items-center gap-1">
-                      <HandCoins className="w-3 h-3" />
+                    <HandCoins className="w-3.5 h-3.5 shrink-0" />
+                    <span>
                       {settledAmt <= 0
                         ? "Record Payment"
                         : `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`}
@@ -371,8 +371,8 @@ function TransactionGroup({
                   </button>
                 )}
                 {mode === "debt" && tx.isSettled && (
-                  <span className="text-[10px] font-semibold px-2 py-1 rounded border border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Settled
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Settled
                   </span>
                 )}
                 <button
@@ -392,7 +392,7 @@ function TransactionGroup({
               </div>
 
               {/* Desktop: Title & Counterparty & Tags */}
-              <div className="hidden md:flex col-span-5 items-start gap-3 min-w-0">
+              <div className="hidden md:flex col-span-4 items-start gap-3 min-w-0">
                 <div
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-bold text-white shadow-xs text-xs mt-0.5"
                   style={{ backgroundColor: catColor }}
@@ -467,7 +467,7 @@ function TransactionGroup({
               </div>
 
               {/* Desktop: Amount */}
-              <div className="hidden md:block col-span-1 md:text-right">
+              <div className="hidden md:block col-span-2 md:text-right">
                 <p
                   className={`text-sm font-bold truncate ${
                     tx.flowType === "received"
@@ -481,12 +481,12 @@ function TransactionGroup({
                   {formatAmount(tx.amount)}
                 </p>
                 {mode === "debt" && settledAmt > 0 && (
-                  <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold truncate">
                     Paid {formatAmount(settledAmt)}
                   </p>
                 )}
                 {mode === "debt" && remaining > 0 && !tx.isSettled && (
-                  <p className="text-[9px] text-amber-600 dark:text-amber-400 font-medium">
+                  <p className="text-[10px] text-amber-600 dark:text-amber-400 font-medium truncate">
                     Due {formatAmount(remaining)}
                   </p>
                 )}
@@ -497,20 +497,20 @@ function TransactionGroup({
                 {mode === "debt" && !tx.isSettled && (
                   <button
                     onClick={() => setSettleTarget(tx)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300"
+                    className="text-[11px] font-semibold px-2.5 py-1 rounded-md border transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1 border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300 hover:bg-amber-100"
                     title="Record a payment — full or partial"
                   >
-                    <HandCoins className="w-3 h-3 shrink-0" />
-                    <span>
+                    <HandCoins className="w-3.5 h-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">
                       {settledAmt <= 0
-                        ? "Paid"
+                        ? "Record Payment"
                         : `${formatAmount(settledAmt)} / ${formatAmount(tx.amount)}`}
                     </span>
                   </button>
                 )}
                 {mode === "debt" && tx.isSettled && (
-                  <span className="text-[10px] font-semibold px-2 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:border-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1 shrink-0">
-                    <CheckCircle2 className="w-3 h-3" /> Settled
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Settled
                   </span>
                 )}
 
