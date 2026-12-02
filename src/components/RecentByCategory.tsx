@@ -39,11 +39,22 @@ export function RecentByCategory({
     return sumB - sumA;
   });
 
+  // Deterministic color for names without a preset category color
+  // (debt mode groups by contact, which has no preset color).
+  const colorForName = (name: string): string => {
+    const preset = categoryColorMap.get(name);
+    if (preset) return preset;
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 65%, 55%)`;
+  };
+
   return (
     <>
       <div className="p-4 sm:p-6 space-y-6">
         {grouped.map(([catName, items]) => {
-          const catColor = categoryColorMap.get(catName) || "#3b82f6";
+          const catColor = colorForName(catName);
           const catTotal = items.reduce((s, t) => s + t.amount, 0);
 
           return (

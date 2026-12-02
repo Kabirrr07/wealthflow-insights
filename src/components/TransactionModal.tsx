@@ -115,7 +115,16 @@ export function TransactionModal() {
       toast.error("Please enter a valid amount greater than 0");
       return;
     }
-    const catName = category || availableCategories[0]?.name || "Other";
+    // In debt mode the "category" IS the contact — use the counterparty
+    // (borrower / lender / bank) as the grouping key instead of a preset.
+    const isDebtMode = currentMode === "debt";
+    if (isDebtMode && !counterparty.trim()) {
+      toast.error("Please enter a Borrower / Lender / Bank contact");
+      return;
+    }
+    const catName = isDebtMode
+      ? counterparty.trim() || "Other"
+      : category || availableCategories[0]?.name || "Other";
     const finalDate = date || todayStr;
     const parsedTags = tagInput
       .split(",")
@@ -300,84 +309,129 @@ export function TransactionModal() {
             </div>
           </div>
 
-          {/* Category & Payment Method */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="category" className="text-xs font-semibold text-foreground">
-                Category
-              </Label>
-              <Select
-                value={category || (availableCategories[0]?.name ?? "Other")}
-                onValueChange={setCategory}
-              >
-                <SelectTrigger id="category" className="h-10 text-sm">
-                  <SelectValue placeholder="Select Category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.name}>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                        <span>{cat.name}</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          {/* In debt mode, category is the contact — no preset category dropdown.
+              In income mode, show the category dropdown as usual. */}
+          {currentMode === "income" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="category" className="text-xs font-semibold text-foreground">
+                  Category
+                </Label>
+                <Select
+                  value={category || (availableCategories[0]?.name ?? "Other")}
+                  onValueChange={setCategory}
+                >
+                  <SelectTrigger id="category" className="h-10 text-sm">
+                    <SelectValue placeholder="Select Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.name}>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full"
+                            style={{ backgroundColor: cat.color }}
+                          />
+                          <span>{cat.name}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="paymentMethod" className="text-xs font-semibold text-foreground">
-                Payment Channel
-              </Label>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                <SelectTrigger id="paymentMethod" className="h-10 text-sm">
-                  <SelectValue placeholder="Payment Method" />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAYMENT_METHODS.map((pm) => (
-                    <SelectItem key={pm} value={pm}>
-                      {pm}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label htmlFor="paymentMethod" className="text-xs font-semibold text-foreground">
+                  Payment Channel
+                </Label>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger id="paymentMethod" className="h-10 text-sm">
+                    <SelectValue placeholder="Payment Method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_METHODS.map((pm) => (
+                      <SelectItem key={pm} value={pm}>
+                        {pm}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+          )}
+
+          {/* Counterparty / Contact — primary field in debt mode */}
+          <div className="space-y-1.5">
+            <Label htmlFor="counterparty" className="text-xs font-semibold text-foreground">
+              {currentMode === "debt" ? (
+                <>
+                  Borrower / Lender / Bank <span className="text-rose-500">*</span>
+                </>
+              ) : (
+                <>Client / Source / Employer</>
+              )}
+            </Label>
+            <div className="relative">
+              <User className="w-4 h-4 absolute left-3 top-3 text-muted-foreground pointer-events-none" />
+              <Input
+                id="counterparty"
+                list="contacts-list"
+                placeholder="Select or type a contact"
+                value={counterparty}
+                onChange={(e) => setCounterparty(e.target.value)}
+                className="h-10 text-sm pl-9"
+              />
+              <datalist id="contacts-list">
+                {existingContacts.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            {existingContacts.length > 0 && (
+              <p className="text-[10px] text-muted-foreground">
+                {existingContacts.length} saved contact{existingContacts.length === 1 ? "" : "s"}{" "}
+                available
+              </p>
+            )}
           </div>
 
-          {/* Counterparty & Tags */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="counterparty" className="text-xs font-semibold text-foreground">
-                Borrower / Lender / Bank
-              </Label>
-              <div className="relative">
-                <User className="w-4 h-4 absolute left-3 top-3 text-muted-foreground pointer-events-none" />
-                <Input
-                  id="counterparty"
-                  list="contacts-list"
-                  placeholder="Select or type a contact"
-                  value={counterparty}
-                  onChange={(e) => setCounterparty(e.target.value)}
-                  className="h-10 text-sm pl-9"
-                />
-                <datalist id="contacts-list">
-                  {existingContacts.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
+          {/* Payment method + tags for debt mode (income mode shows these above) */}
+          {currentMode === "debt" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="paymentMethod2" className="text-xs font-semibold text-foreground">
+                  Payment Channel
+                </Label>
+                <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                  <SelectTrigger id="paymentMethod2" className="h-10 text-sm">
+                    <SelectValue placeholder="Payment Method" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAYMENT_METHODS.map((pm) => (
+                      <SelectItem key={pm} value={pm}>
+                        {pm}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              {existingContacts.length > 0 && (
-                <p className="text-[10px] text-muted-foreground">
-                  {existingContacts.length} saved contact{existingContacts.length === 1 ? "" : "s"}{" "}
-                  available
-                </p>
-              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="tags2" className="text-xs font-semibold text-foreground">
+                  Tags (Comma separated)
+                </Label>
+                <Input
+                  id="tags2"
+                  placeholder="e.g. Recurring, Interest, Principal"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  className="h-10 text-sm"
+                />
+              </div>
             </div>
+          )}
 
+          {/* Tags for income mode */}
+          {currentMode === "income" && (
             <div className="space-y-1.5">
               <Label htmlFor="tags" className="text-xs font-semibold text-foreground">
                 Tags (Comma separated)
@@ -390,7 +444,7 @@ export function TransactionModal() {
                 className="h-10 text-sm"
               />
             </div>
-          </div>
+          )}
 
           {/* Debt Settlement Status & Due Date for Debt Mode */}
           {currentMode === "debt" && (
