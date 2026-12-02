@@ -15,6 +15,7 @@ import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as EmisRouteImport } from './routes/emis'
 import { Route as IncomesRouteImport } from './routes/incomes'
 import { Route as InvestmentsRouteImport } from './routes/investments'
+import { Route as LentRouteImport } from './routes/lent'
 import { Route as PurchasesRouteImport } from './routes/purchases'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WealthRouteImport } from './routes/wealth'
@@ -49,6 +50,11 @@ const InvestmentsRoute = InvestmentsRouteImport.update({
   path: '/investments',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LentRoute = LentRouteImport.update({
+  id: '/lent',
+  path: '/lent',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PurchasesRoute = PurchasesRouteImport.update({
   id: '/purchases',
   path: '/purchases',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/emis': typeof EmisRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
+  '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
   '/wealth': typeof WealthRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/emis': typeof EmisRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
+  '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
   '/wealth': typeof WealthRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/emis': typeof EmisRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
+  '/lent': typeof LentRoute
   '/purchases': typeof PurchasesRoute
   '/settings': typeof SettingsRoute
   '/wealth': typeof WealthRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/emis'
     | '/incomes'
     | '/investments'
+    | '/lent'
     | '/purchases'
     | '/settings'
     | '/wealth'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/emis'
     | '/incomes'
     | '/investments'
+    | '/lent'
     | '/purchases'
     | '/settings'
     | '/wealth'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/emis'
     | '/incomes'
     | '/investments'
+    | '/lent'
     | '/purchases'
     | '/settings'
     | '/wealth'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   EmisRoute: typeof EmisRoute
   IncomesRoute: typeof IncomesRoute
   InvestmentsRoute: typeof InvestmentsRoute
+  LentRoute: typeof LentRoute
   PurchasesRoute: typeof PurchasesRoute
   SettingsRoute: typeof SettingsRoute
   WealthRoute: typeof WealthRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvestmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lent': {
+      id: '/lent'
+      path: '/lent'
+      fullPath: '/lent'
+      preLoaderRoute: typeof LentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/purchases': {
       id: '/purchases'
       path: '/purchases'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmisRoute: EmisRoute,
   IncomesRoute: IncomesRoute,
   InvestmentsRoute: InvestmentsRoute,
+  LentRoute: LentRoute,
   PurchasesRoute: PurchasesRoute,
   SettingsRoute: SettingsRoute,
   WealthRoute: WealthRoute,

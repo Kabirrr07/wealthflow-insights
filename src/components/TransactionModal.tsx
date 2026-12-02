@@ -43,6 +43,8 @@ export function TransactionModal() {
     transactions,
     addTransaction,
     updateTransaction,
+    defaultFlowType,
+    setDefaultFlowType,
   } = useApp();
 
   const isEditing = !!editingTransaction;
@@ -58,7 +60,7 @@ export function TransactionModal() {
   const [notes, setNotes] = useState("");
   const [counterparty, setCounterparty] = useState("");
   const [tagInput, setTagInput] = useState("");
-  const [flowType, setFlowType] = useState<TransactionType>("received");
+  const [flowType, setFlowType] = useState<TransactionType>(defaultFlowType ?? "received");
   const [isSettled, setIsSettled] = useState(false);
 
   // Sync state whenever editingTransaction changes or modal opens
@@ -85,10 +87,10 @@ export function TransactionModal() {
       setNotes("");
       setCounterparty("");
       setTagInput("");
-      setFlowType("received");
+      setFlowType(defaultFlowType ?? "received");
       setIsSettled(false);
     }
-  }, [editingTransaction, isAddModalOpen]);
+  }, [editingTransaction, isAddModalOpen, defaultFlowType]);
 
   const availableCategories = categories.filter((c) => c.mode === currentMode || c.mode === "both");
 
@@ -106,6 +108,7 @@ export function TransactionModal() {
   const handleClose = () => {
     setIsAddModalOpen(false);
     setEditingTransaction(null);
+    setDefaultFlowType(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {

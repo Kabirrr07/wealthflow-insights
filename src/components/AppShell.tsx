@@ -25,6 +25,7 @@ import {
   Users,
   MoreHorizontal,
   ChevronRight,
+  HandCoins,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,12 +64,21 @@ export const AppShell = ({ children }: AppShellProps) => {
       },
       {
         to: "/incomes",
-        label: isIncome ? "Incomes" : "Debts",
-        shortLabel: isIncome ? "Income" : "Debt",
+        label: isIncome ? "Incomes" : "Borrowed",
+        shortLabel: isIncome ? "Income" : "Borrow",
         icon: List,
         active: currentPath.startsWith("/incomes"),
         group: "primary",
         color: isIncome ? "text-blue-600 dark:text-blue-400" : "text-rose-600 dark:text-rose-400",
+      },
+      {
+        to: "/lent",
+        label: "Lent",
+        shortLabel: "Lent",
+        icon: HandCoins,
+        active: currentPath.startsWith("/lent"),
+        group: isIncome ? "more" : "primary",
+        color: "text-emerald-600 dark:text-emerald-400",
       },
       {
         to: "/analytics",

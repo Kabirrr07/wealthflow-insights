@@ -301,7 +301,7 @@ export function DashboardPage() {
           </div>
         </div>
       ) : (
-        /* Debt mode — top gross totals, then split Borrowed / Lent breakdowns */
+        /* Debt mode — Borrowed is primary here; Lent links to its own page */
         <div className="space-y-3">
           {/* Top: gross totals — never combined */}
           <div className="grid grid-cols-2 gap-3">
@@ -318,10 +318,13 @@ export function DashboardPage() {
                 <ArrowDownLeft className="w-5 h-5" />
               </div>
             </div>
-            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+            <Link
+              to="/lent"
+              className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between transition-colors hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
+            >
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Total Lent
+                  Total Lent →
                 </p>
                 <p className="text-xl font-extrabold text-foreground truncate">
                   {formatAmount(grossLent)}
@@ -330,7 +333,7 @@ export function DashboardPage() {
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
               </div>
-            </div>
+            </Link>
           </div>
 
           {/* Borrowed breakdown — Remaining highlighted */}
@@ -364,8 +367,11 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* Lent breakdown — Remaining highlighted */}
-          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
+          {/* Lent summary card — links to dedicated page */}
+          <Link
+            to="/lent"
+            className="block rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 transition-transform active:scale-[0.99]"
+          >
             <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="flex items-start justify-between mb-3 relative">
               <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
@@ -393,7 +399,7 @@ export function DashboardPage() {
                 <p className="text-sm font-bold">{formatAmount(grossLent)}</p>
               </div>
             </div>
-          </div>
+          </Link>
         </div>
       )}
 

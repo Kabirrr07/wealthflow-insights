@@ -110,6 +110,8 @@ interface AppContextType {
   setEditingTransaction: (tx: Transaction | null) => void;
   monthlyIncomeGoal: number;
   setMonthlyIncomeGoal: (target: number) => void;
+  defaultFlowType: TransactionType | null;
+  setDefaultFlowType: (ft: TransactionType | null) => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -145,6 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [monthlyIncomeGoal, setMonthlyIncomeGoalState] = useState<number>(200000);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [defaultFlowType, setDefaultFlowType] = useState<TransactionType | null>(null);
 
   useEffect(() => {
     try {
@@ -555,6 +558,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setEditingTransaction,
         monthlyIncomeGoal,
         setMonthlyIncomeGoal,
+        defaultFlowType,
+        setDefaultFlowType,
       }}
     >
       {children}

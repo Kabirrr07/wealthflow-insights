@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useApp, type Transaction } from "@/lib/store";
 import {
   Plus,
   Filter,
   ChevronDown,
+  ChevronRight,
   Search,
   ArrowUpDown,
   Trash2,
@@ -86,7 +87,11 @@ function IncomesPage() {
 
   // Filter transactions
   const filteredTransactions = useMemo(() => {
-    let list = transactions.filter((t) => t.mode === mode);
+    // In debt mode, this page is "Borrowed" only — lent (given) records live
+    // on the dedicated /lent page. Income mode shows everything.
+    let list = transactions.filter((t) =>
+      mode === "debt" ? t.mode === "debt" && t.flowType === "received" : t.mode === mode,
+    );
 
     const now = new Date();
     const currentYear = now.getFullYear();
@@ -501,9 +506,8 @@ function IncomesPage() {
           </div>
         </div>
       ) : (
-        /* Debt — split Borrowed / Lent, Due highlighted, never combined */
+        /* Borrowed-only dashboard — Lent lives on its own /lent page */
         <div className="space-y-3">
-          {/* Top: gross totals — never combined */}
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
               <div className="min-w-0">
@@ -518,10 +522,13 @@ function IncomesPage() {
                 <ArrowDownLeft className="w-5 h-5" />
               </div>
             </div>
-            <div className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between">
+            <Link
+              to="/lent"
+              className="rounded-2xl p-4 bg-card border border-border shadow-xs flex items-center justify-between transition-colors hover:border-emerald-400 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
+            >
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Total Lent
+                  Total Lent →
                 </p>
                 <p className="text-xl font-extrabold text-foreground truncate">
                   {formatAmount(totalGivenFiltered)}
@@ -530,7 +537,7 @@ function IncomesPage() {
               <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
               </div>
-            </div>
+            </Link>
           </div>
 
           {/* Borrowed breakdown — Due highlighted */}
@@ -564,36 +571,26 @@ function IncomesPage() {
             </div>
           </div>
 
-          {/* Lent breakdown — Due highlighted */}
-          <div className="rounded-2xl shadow-md p-5 text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
-            <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="flex items-start justify-between mb-3 relative">
-              <div className="p-2.5 bg-white/20 backdrop-blur-md rounded-xl">
-                <ArrowUpRight className="w-6 h-6" />
-              </div>
-              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-white/10 border border-white/15">
-                I'm Owed
+          {/* Link to dedicated Lent page */}
+          <Link
+            to="/lent"
+            className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/60 dark:bg-emerald-950/20 transition-colors hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-4 h-4" />
               </span>
-            </div>
-            <p className="text-sm text-white/80 font-medium">Due amount to collect</p>
-            <h3 className="text-3xl font-extrabold tracking-tight mt-1 drop-shadow-sm">
-              {formatAmount(totalLentDue)}
-            </h3>
-            <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-white/15">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
-                  Received
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-300 truncate">
+                  Lent & Receivables
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {formatAmount(totalGivenFiltered)} lent • {formatAmount(lentReceived)} received
                 </p>
-                <p className="text-sm font-bold">{formatAmount(lentReceived)}</p>
-              </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">
-                  Total Lent
-                </p>
-                <p className="text-sm font-bold">{formatAmount(totalGivenFiltered)}</p>
               </div>
             </div>
-          </div>
+            <ChevronRight className="w-4 h-4 text-emerald-600 shrink-0" />
+          </Link>
         </div>
       )}
 
