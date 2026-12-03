@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useApp, type Transaction, type Settlement } from "@/lib/store";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { ContactLink } from "@/components/ContactModalProvider";
+import { CategoryLink } from "@/components/CategoryModalProvider";
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -314,7 +315,7 @@ function TransactionGroup({
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: catColor }}
                       />
-                      <ContactLink name={tx.category} />
+                      <CategoryLink name={tx.category} />
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
@@ -478,7 +479,7 @@ function TransactionGroup({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: catColor }}
                   />
-                  <ContactLink name={tx.category} />
+                  <CategoryLink name={tx.category} />
                 </span>
                 {tx.paymentMethod && (
                   <span className="text-[11px] text-muted-foreground flex items-center gap-1">

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Transaction } from "@/lib/store";
 import { ContactLink } from "@/components/ContactModalProvider";
+import { CategoryLink } from "@/components/CategoryModalProvider";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import {
   HandCoins,
@@ -92,7 +93,7 @@ export function RecentByCategory({
                         {tx.title}
                       </p>
                       <p className="text-[11px] font-medium text-muted-foreground truncate max-w-[160px] sm:max-w-[220px]">
-                        <ContactLink name={tx.category} />
+                        <CategoryLink name={tx.category} />
                       </p>
                     </div>
                   </div>

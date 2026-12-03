@@ -38,8 +38,8 @@ import {
 } from "@/components/ui/select";
 import { MonthDrillDown } from "@/components/MonthDrillDown";
 import { CategoryCards } from "@/components/CategoryCards";
-import { CategoryPopup } from "@/components/CategoryPopup";
 import { AnalyticsKpiCards } from "@/components/AnalyticsKpiCards";
+import { useCategoryModal } from "@/components/CategoryModalProvider";
 import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/analytics")({
@@ -68,12 +68,12 @@ type RangeMonths = 3 | 6 | 12 | 0; // 0 = all time (capped at 24m)
 
 function AnalyticsPage() {
   const { mode, transactions, categories, formatAmount, currency } = useApp();
+  const { openCategory } = useCategoryModal();
   const isIncome = mode === "income";
 
   const [period, setPeriod] = useState<AnalyticsPeriod>("all_time");
   const [range, setRange] = useState<RangeMonths>(6);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [flowFilter, setFlowFilter] = useState<string>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -637,7 +637,7 @@ function AnalyticsPage() {
                     paddingAngle={3}
                     dataKey="value"
                     onClick={(payload: any) => {
-                      if (payload && payload.name) setSelectedCategory(payload.name);
+                      if (payload && payload.name) openCategory(payload.name);
                     }}
                   >
                     {categoryBreakdownData.map((entry, index) => (
@@ -645,7 +645,7 @@ function AnalyticsPage() {
                         key={`cell-${index}`}
                         fill={entry.color}
                         className="cursor-pointer outline-none"
-                        onClick={() => setSelectedCategory(entry.name)}
+                        onClick={() => openCategory(entry.name)}
                       />
                     ))}
                   </Pie>
@@ -678,17 +678,7 @@ function AnalyticsPage() {
         totalAmount={totalAmount}
         formatAmount={formatAmount}
         isIncome={isIncome}
-        onCardClick={(name) => setSelectedCategory(name)}
-      />
-
-      {/* Category insights popup */}
-      <CategoryPopup
-        categoryName={selectedCategory}
-        onClose={() => setSelectedCategory(null)}
-        modeTx={modeTx}
-        categories={categories}
-        formatAmount={formatAmount}
-        isIncome={isIncome}
+        onCardClick={(name) => openCategory(name)}
       />
     </div>
   );

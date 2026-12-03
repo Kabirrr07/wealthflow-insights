@@ -21,6 +21,7 @@ import {
   Coins,
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
+import { CategoryLink } from "@/components/CategoryModalProvider";
 
 export interface ContactSummary {
   name: string;
@@ -237,7 +238,9 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
                             {tx.date}
                           </span>
                           <span>•</span>
-                          <span className="truncate max-w-[90px]">{tx.category}</span>
+                          <span className="truncate max-w-[90px]">
+                            <CategoryLink name={tx.category} />
+                          </span>
                           {tx.paymentMethod && (
                             <span className="flex items-center gap-1 truncate max-w-[80px]">
                               <CreditCard className="w-3 h-3" />

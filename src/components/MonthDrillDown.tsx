@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { CalendarDays, ArrowLeft, Award, Zap, Coins } from "lucide-react";
+import { CategoryLink } from "@/components/CategoryModalProvider";
 import type { Category, Transaction } from "@/lib/store";
 
 interface MonthDrillDownProps {
@@ -131,7 +132,7 @@ export function MonthDrillDown({
                   style={{ backgroundColor: colorMap.get(name) || "#3b82f6" }}
                 />
                 <span className="text-xs font-medium text-foreground w-28 sm:w-40 truncate">
-                  {name}
+                  <CategoryLink name={name} />
                 </span>
                 <div className="flex-1 bg-muted h-1.5 rounded-full overflow-hidden">
                   <div
