@@ -45,7 +45,13 @@ export function CategoriesSection() {
   const openAddCategory = () => {
     setEditingCat(null);
     setCatName("");
-    setCatColor(PRESET_COLORS[0] || "#10b981");
+    // Auto-select the first preset color not already used by existing categories
+    const usedColors = new Set(categories.map((c) => c.color.toLowerCase()));
+    const nextColor =
+      PRESET_COLORS.find((hex) => !usedColors.has(hex.toLowerCase())) ??
+      PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)] ??
+      "#10b981";
+    setCatColor(nextColor);
     setCatMode(mode);
     setIsCatModalOpen(true);
   };
