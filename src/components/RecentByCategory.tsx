@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Transaction } from "@/lib/store";
+import { ContactLink } from "@/components/ContactModalProvider";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import {
   HandCoins,
@@ -91,7 +92,7 @@ export function RecentByCategory({
                         {tx.title}
                       </p>
                       <p className="text-[11px] font-medium text-muted-foreground truncate max-w-[160px] sm:max-w-[220px]">
-                        {tx.category}
+                        <ContactLink name={tx.category} />
                       </p>
                     </div>
                   </div>
@@ -124,7 +125,7 @@ export function RecentByCategory({
                   {tx.counterparty && (
                     <span className="inline-flex items-center gap-1 min-w-0">
                       <User className="w-3 h-3 shrink-0" />
-                      <span className="truncate max-w-[100px]">{tx.counterparty}</span>
+                      <ContactLink name={tx.counterparty} className="truncate max-w-[100px]" />
                     </span>
                   )}
                   {tx.paymentMethod && (

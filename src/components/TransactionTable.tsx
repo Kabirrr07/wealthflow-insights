@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useApp, type Transaction, type Settlement } from "@/lib/store";
 import { SettlementDialog } from "@/components/SettlementDialog";
+import { ContactLink } from "@/components/ContactModalProvider";
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -313,7 +314,7 @@ function TransactionGroup({
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: catColor }}
                       />
-                      {tx.category}
+                      <ContactLink name={tx.category} />
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
@@ -326,7 +327,10 @@ function TransactionGroup({
                       {tx.counterparty && (
                         <span className="flex items-center gap-1">
                           <User className="w-3 h-3" />
-                          <span className="truncate max-w-[120px]">{tx.counterparty}</span>
+                          <ContactLink
+                            name={tx.counterparty}
+                            className="truncate max-w-[120px] text-foreground/80 font-medium"
+                          />
                         </span>
                       )}
                       {tx.paymentMethod && (
@@ -443,7 +447,7 @@ function TransactionGroup({
                     {tx.counterparty && (
                       <span className="font-medium text-foreground/80 flex items-center gap-1">
                         <User className="w-3 h-3 text-muted-foreground" />
-                        {tx.counterparty}
+                        <ContactLink name={tx.counterparty} className="truncate max-w-[200px]" />
                       </span>
                     )}
                     {tx.notes && (
@@ -474,7 +478,7 @@ function TransactionGroup({
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{ backgroundColor: catColor }}
                   />
-                  {tx.category}
+                  <ContactLink name={tx.category} />
                 </span>
                 {tx.paymentMethod && (
                   <span className="text-[11px] text-muted-foreground flex items-center gap-1">

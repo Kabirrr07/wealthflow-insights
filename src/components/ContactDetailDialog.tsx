@@ -51,6 +51,23 @@ function avatarColor(name: string): string {
   return palette[Math.abs(hash) % palette.length]!;
 }
 
+function txBadge(tx: Transaction): { label: string; chip: string } {
+  if (tx.mode === "income") {
+    return tx.flowType === "received"
+      ? { label: "Income", chip: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300" }
+      : {
+          label: "Given",
+          chip: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+        };
+  }
+  return tx.flowType === "received"
+    ? { label: "Borrowed", chip: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" }
+    : {
+        label: "Lent",
+        chip: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+      };
+}
+
 interface ContactDetailDialogProps {
   contact: ContactSummary | null;
   onClose: () => void;
@@ -58,10 +75,9 @@ interface ContactDetailDialogProps {
 }
 
 export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailDialogProps) {
-  const { mode, categories, formatAmount, getSettledAmount } = useApp();
+  const { categories, formatAmount, getSettledAmount } = useApp();
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
 
-  const isIncome = mode === "income";
   const open = !!contact;
 
   const categoryColorMap = new Map<string, string>();
@@ -81,6 +97,11 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   );
 
+  // Outstanding across debt-mode records only
+  const outstanding = sortedTx
+    .filter((t) => t.mode === "debt" && !t.isSettled)
+    .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
+
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -99,8 +120,7 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-0.5">
                   {contact.transactions.length} transaction
-                  {contact.transactions.length === 1 ? "" : "s"} •{" "}
-                  {isIncome ? "Income Mode" : "Debt Mode"}
+                  {contact.transactions.length === 1 ? "" : "s"} • All modes
                 </DialogDescription>
               </div>
             </div>
@@ -112,7 +132,7 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
               <div className="flex items-center justify-center gap-1 mb-1">
                 <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  {isIncome ? "Recv" : "Owed"}
+                  In
                 </span>
               </div>
               <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 truncate">
@@ -121,12 +141,12 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
             </div>
             <div className="text-center border-x border-border">
               <div className="flex items-center justify-center gap-1 mb-1">
-                <ArrowUpRight className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                <ArrowUpRight className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  {isIncome ? "Given" : "Lent"}
+                  Out
                 </span>
               </div>
-              <p className="text-sm font-bold text-blue-600 dark:text-blue-400 truncate">
+              <p className="text-sm font-bold text-rose-600 dark:text-rose-400 truncate">
                 {formatAmount(contact.totalGiven)}
               </p>
             </div>
@@ -150,14 +170,14 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
             </div>
           </div>
 
-          {!isIncome && contact.remaining > 0 && (
+          {outstanding > 0 && (
             <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50">
               <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
                 <Coins className="w-3.5 h-3.5" />
                 Outstanding
               </span>
               <span className="text-sm font-bold text-rose-600 dark:text-rose-400">
-                {formatAmount(contact.remaining)}
+                {formatAmount(outstanding)}
               </span>
             </div>
           )}
@@ -175,10 +195,12 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
                 <p className="text-xs text-muted-foreground">No transactions for this contact.</p>
               </div>
             ) : (
-              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[44vh] overflow-y-auto pr-1">
                 {sortedTx.map((tx) => {
                   const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
                   const sa = getSettledAmount(tx.id);
+                  const badge = txBadge(tx);
+                  const isIn = tx.flowType === "received";
                   return (
                     <div
                       key={tx.id}
@@ -195,8 +217,13 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-semibold text-foreground truncate max-w-[160px]">
+                          <span className="text-sm font-semibold text-foreground truncate max-w-[140px]">
                             {tx.title}
+                          </span>
+                          <span
+                            className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${badge.chip}`}
+                          >
+                            {badge.label}
                           </span>
                           {tx.isSettled && (
                             <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 flex items-center gap-1">
@@ -227,18 +254,16 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <p
                           className={`text-sm font-bold ${
-                            tx.flowType === "received"
-                              ? isIncome
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : "text-rose-600 dark:text-rose-400"
-                              : "text-blue-600 dark:text-blue-400"
+                            isIn
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
                           }`}
                         >
-                          {tx.flowType === "received" ? "+" : "-"}
+                          {isIn ? "+" : "-"}
                           {formatAmount(tx.amount)}
                         </p>
                         <div className="flex items-center gap-1">
-                          {mode === "debt" && (
+                          {tx.mode === "debt" && (
                             <button
                               onClick={() => setSettleTarget(tx)}
                               className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300 flex items-center gap-1"

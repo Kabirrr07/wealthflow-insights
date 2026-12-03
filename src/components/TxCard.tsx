@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Transaction, TransactionType, Mode } from "@/lib/store";
+import { ContactLink } from "@/components/ContactModalProvider";
 
 export type TxTypeKey = "all" | "income_received" | "income_given" | "debt_borrowed" | "debt_lent";
 
@@ -158,7 +159,7 @@ export function TxCard({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: catColor }}
                 />
-                {tx.category}
+                <ContactLink name={tx.category} />
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
@@ -173,7 +174,7 @@ export function TxCard({
                 {tx.counterparty && (
                   <span className="flex items-center gap-1">
                     <User className="w-3 h-3" />
-                    <span className="truncate max-w-[120px]">{tx.counterparty}</span>
+                    <ContactLink name={tx.counterparty} className="truncate max-w-[120px]" />
                   </span>
                 )}
                 {tx.paymentMethod && (
