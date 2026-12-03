@@ -436,15 +436,16 @@ export interface ProjectionMonth {
   key: string;
   label: string;
   emi: number; // total EMI due that month (active EMIs)
-  income: number; // income received that month (passed in)
+  income: number; // total income received that month (passed in)
   remaining: number; // income - emi
   cumulativeRemaining: number; // running total of remaining
 }
 
 /**
- * Project EMI outflow vs income for the next N months (or until a target date),
- * starting from `ref`. Income per month is supplied via `incomeFor(key)` so the
- * caller can pull from real income transactions (and fall back to a goal/avg).
+ * EMI outflow vs income for the last N months ending at `ref` (inclusive of
+ * ref's month). Shows actual history — past months only. Income per month is
+ * supplied via `incomeFor(key)` so the caller pulls from real income
+ * transactions (and falls back to a goal/avg when none logged).
  */
 export function computeProjection(
   emis: EMI[],
@@ -454,8 +455,8 @@ export function computeProjection(
 ): ProjectionMonth[] {
   const out: ProjectionMonth[] = [];
   let cumulative = 0;
-  for (let i = 0; i < months; i++) {
-    const d = new Date(ref.getFullYear(), ref.getMonth() + i, 1);
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
     const emi = emis.reduce((sum, e) => {
@@ -464,6 +465,41 @@ export function computeProjection(
       const monthStart = new Date(d.getFullYear(), d.getMonth(), 1);
       const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0);
       // EMI is due this month if its active window overlaps the month
+      if (monthEnd >= start && monthStart <= end) return sum + e.monthlyAmount;
+      return sum;
+    }, 0);
+    const income = incomeFor(key) || 0;
+    const remaining = income - emi;
+    cumulative += remaining;
+    out.push({ key, label, emi, income, remaining, cumulativeRemaining: round2(cumulative) });
+  }
+  return out;
+}
+
+/**
+ * EMI outflow vs income for every month from `fromDate` through `ref` —
+ * actual history over an explicit date range.
+ */
+export function computeProjectionRange(
+  emis: EMI[],
+  ref: Date,
+  fromDate: Date,
+  incomeFor: (key: string) => number,
+): ProjectionMonth[] {
+  const out: ProjectionMonth[] = [];
+  const fromIdx = fromDate.getFullYear() * 12 + fromDate.getMonth();
+  const refIdx = ref.getFullYear() * 12 + ref.getMonth();
+  const months = Math.max(1, refIdx - fromIdx + 1);
+  let cumulative = 0;
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+    const emi = emis.reduce((sum, e) => {
+      const start = new Date(e.startDate + "T00:00:00");
+      const end = new Date(e.endDate + "T00:00:00");
+      const monthStart = new Date(d.getFullYear(), d.getMonth(), 1);
+      const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0);
       if (monthEnd >= start && monthStart <= end) return sum + e.monthlyAmount;
       return sum;
     }, 0);

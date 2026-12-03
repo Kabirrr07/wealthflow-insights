@@ -170,11 +170,11 @@ export function EmiKpiCards({
         </div>
       </HintCard>
 
-      {/* Salary after EMI */}
+      {/* Income after EMI */}
       <HintCard
         hint={
           <div className="space-y-1.5">
-            <p className="font-semibold text-foreground">Salary after EMI this month</p>
+            <p className="font-semibold text-foreground">Income after EMI this month</p>
             <HintLine label="Formula" value="Income (month) − Monthly EMI outflow" />
             <HintLine label="Income" value={formatAmount(incomeThisMonth)} />
             <HintLine label="EMI" value={formatAmount(portfolio.monthlyEMITotal)} />
@@ -205,7 +205,7 @@ export function EmiKpiCards({
               {remainingAfterEMI >= 0 ? "Surplus" : "Deficit"}
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mb-1 font-medium">Salary After EMI</p>
+          <p className="text-sm text-muted-foreground mb-1 font-medium">Income After EMI</p>
           <h3
             className={`text-2xl font-extrabold tracking-tight ${
               remainingAfterEMI >= 0

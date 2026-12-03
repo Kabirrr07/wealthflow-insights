@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
-import { computeProjection } from "@/lib/emi-finance";
+import { computeProjection, computeProjectionRange } from "@/lib/emi-finance";
 import type { EMI, Transaction } from "@/lib/types";
 
 interface EmiProjectionSectionProps {
@@ -18,21 +18,11 @@ export function EmiProjectionSection({
   now,
   formatAmount,
 }: EmiProjectionSectionProps) {
-  const [range, setRange] = useState<"3" | "6" | "12" | "custom">("3");
+  const [range, setRange] = useState<"3" | "6" | "12" | "custom">("6");
   const [customDate, setCustomDate] = useState<string>(() => {
-    const d = new Date(now.getFullYear(), now.getMonth() + 6, 1);
+    const d = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     return d.toISOString().split("T")[0]!;
   });
-
-  const monthsToShow = useMemo(() => {
-    if (range === "custom" && customDate) {
-      const target = new Date(customDate + "T00:00:00");
-      const diff =
-        (target.getFullYear() - now.getFullYear()) * 12 + (target.getMonth() - now.getMonth()) + 1;
-      return Math.max(1, Math.min(60, diff));
-    }
-    return parseInt(range);
-  }, [range, customDate, now]);
 
   // Income for a given month key: real received income, else fall back to goal.
   const incomeFor = useMemo(() => {
@@ -46,10 +36,13 @@ export function EmiProjectionSection({
     return (key: string) => map.get(key) ?? monthlyIncomeGoal;
   }, [transactions, monthlyIncomeGoal]);
 
-  const projection = useMemo(
-    () => computeProjection(emis, now, monthsToShow, incomeFor),
-    [emis, now, monthsToShow, incomeFor],
-  );
+  const projection = useMemo(() => {
+    if (range === "custom" && customDate) {
+      const from = new Date(customDate + "T00:00:00");
+      return computeProjectionRange(emis, now, from, incomeFor);
+    }
+    return computeProjection(emis, now, parseInt(range), incomeFor);
+  }, [emis, now, range, customDate, incomeFor]);
 
   const totalEMI = projection.reduce((s, m) => s + m.emi, 0);
   const totalIncome = projection.reduce((s, m) => s + m.income, 0);
@@ -64,11 +57,11 @@ export function EmiProjectionSection({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-1">
         <div>
           <h3 className="text-lg font-bold text-foreground tracking-tight">
-            Remaining Balance — Salary After EMI
+            Income After EMI — Past Months
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Projects total salary minus EMI outflow for each upcoming month. Falls back to your
-            monthly income goal when no income is logged.
+            Total income minus EMI outflow for each past month. Falls back to your monthly income
+            goal when no income is logged.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -82,7 +75,7 @@ export function EmiProjectionSection({
                   : "bg-muted text-muted-foreground hover:bg-muted/70"
               }`}
             >
-              {r === "custom" ? "Date" : `${r}M`}
+              {r === "custom" ? "From date" : `${r}M`}
             </button>
           ))}
         </div>
@@ -90,14 +83,14 @@ export function EmiProjectionSection({
 
       {range === "custom" && (
         <div className="mt-3 mb-1 flex items-center gap-2">
-          <label className="text-xs font-semibold text-muted-foreground">Until date:</label>
+          <label className="text-xs font-semibold text-muted-foreground">From date:</label>
           <Input
             type="date"
             value={customDate}
             onChange={(e) => setCustomDate(e.target.value)}
             className="h-8 w-auto text-xs"
           />
-          <span className="text-xs text-muted-foreground">({monthsToShow} months)</span>
+          <span className="text-xs text-muted-foreground">({projection.length} months)</span>
         </div>
       )}
 

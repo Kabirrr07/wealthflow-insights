@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useApp, type EMI } from "@/lib/store";
 import { Plus, CreditCard, Sparkles, Info, ChevronDown } from "lucide-react";
 import { EmiCard } from "@/components/EmiCard";
@@ -372,7 +372,7 @@ function EMIDialog({
   const [note, setNote] = useState("");
   const [color, setColor] = useState(EMI_COLORS[0]!);
 
-  useMemo(() => {
+  useEffect(() => {
     if (open) {
       if (editing) {
         setName(editing.name);
