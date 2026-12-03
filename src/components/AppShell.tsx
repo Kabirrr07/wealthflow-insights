@@ -134,6 +134,15 @@ export const AppShell = ({ children }: AppShellProps) => {
         color: "text-teal-600 dark:text-teal-400",
       },
       {
+        to: "/income-after-emi",
+        label: "Income After EMI",
+        shortLabel: "After EMI",
+        icon: Wallet,
+        active: currentPath.startsWith("/income-after-emi"),
+        group: "more",
+        color: "text-blue-600 dark:text-blue-400",
+      },
+      {
         to: "/purchases",
         label: "Purchases",
         shortLabel: "Buys",

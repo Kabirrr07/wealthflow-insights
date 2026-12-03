@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as ContactsRouteImport } from './routes/contacts'
 import { Route as EmisRouteImport } from './routes/emis'
+import { Route as IncomeAfterEmiRouteImport } from './routes/income-after-emi'
 import { Route as IncomesRouteImport } from './routes/incomes'
 import { Route as InvestmentsRouteImport } from './routes/investments'
 import { Route as LentRouteImport } from './routes/lent'
@@ -39,6 +40,11 @@ const ContactsRoute = ContactsRouteImport.update({
 const EmisRoute = EmisRouteImport.update({
   id: '/emis',
   path: '/emis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IncomeAfterEmiRoute = IncomeAfterEmiRouteImport.update({
+  id: '/income-after-emi',
+  path: '/income-after-emi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IncomesRoute = IncomesRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AnalyticsRoute
   '/contacts': typeof ContactsRoute
   '/emis': typeof EmisRoute
+  '/income-after-emi': typeof IncomeAfterEmiRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
   '/lent': typeof LentRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AnalyticsRoute
   '/contacts': typeof ContactsRoute
   '/emis': typeof EmisRoute
+  '/income-after-emi': typeof IncomeAfterEmiRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
   '/lent': typeof LentRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/analytics': typeof AnalyticsRoute
   '/contacts': typeof ContactsRoute
   '/emis': typeof EmisRoute
+  '/income-after-emi': typeof IncomeAfterEmiRoute
   '/incomes': typeof IncomesRoute
   '/investments': typeof InvestmentsRoute
   '/lent': typeof LentRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/contacts'
     | '/emis'
+    | '/income-after-emi'
     | '/incomes'
     | '/investments'
     | '/lent'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/contacts'
     | '/emis'
+    | '/income-after-emi'
     | '/incomes'
     | '/investments'
     | '/lent'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/contacts'
     | '/emis'
+    | '/income-after-emi'
     | '/incomes'
     | '/investments'
     | '/lent'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AnalyticsRoute: typeof AnalyticsRoute
   ContactsRoute: typeof ContactsRoute
   EmisRoute: typeof EmisRoute
+  IncomeAfterEmiRoute: typeof IncomeAfterEmiRoute
   IncomesRoute: typeof IncomesRoute
   InvestmentsRoute: typeof InvestmentsRoute
   LentRoute: typeof LentRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/emis'
       fullPath: '/emis'
       preLoaderRoute: typeof EmisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/income-after-emi': {
+      id: '/income-after-emi'
+      path: '/income-after-emi'
+      fullPath: '/income-after-emi'
+      preLoaderRoute: typeof IncomeAfterEmiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/incomes': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnalyticsRoute: AnalyticsRoute,
   ContactsRoute: ContactsRoute,
   EmisRoute: EmisRoute,
+  IncomeAfterEmiRoute: IncomeAfterEmiRoute,
   IncomesRoute: IncomesRoute,
   InvestmentsRoute: InvestmentsRoute,
   LentRoute: LentRoute,

@@ -44,16 +44,8 @@ const EMI_COLORS = [
 ];
 
 export function EMIPage() {
-  const {
-    emis,
-    addEMI,
-    updateEMI,
-    deleteEMI,
-    transactions,
-    formatAmount,
-    currency,
-    monthlyIncomeGoal,
-  } = useApp();
+  const { emis, addEMI, updateEMI, deleteEMI, transactions, settlements, formatAmount, currency } =
+    useApp();
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<EMI | null>(null);
@@ -248,7 +240,7 @@ export function EMIPage() {
       <EmiProjectionSection
         emis={emis}
         transactions={transactions}
-        monthlyIncomeGoal={monthlyIncomeGoal}
+        settlements={settlements}
         now={now}
         formatAmount={formatAmount}
       />

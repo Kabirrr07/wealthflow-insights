@@ -1,12 +1,14 @@
 import { useState, useMemo } from "react";
+import { Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
+import { ChevronRight } from "lucide-react";
 import { computeProjection, computeProjectionRange } from "@/lib/emi-finance";
-import type { EMI, Transaction } from "@/lib/types";
+import type { EMI, Transaction, Settlement } from "@/lib/types";
 
 interface EmiProjectionSectionProps {
   emis: EMI[];
   transactions: Transaction[];
-  monthlyIncomeGoal: number;
+  settlements: Settlement[];
   now: Date;
   formatAmount: (n: number) => string;
 }
@@ -14,7 +16,7 @@ interface EmiProjectionSectionProps {
 export function EmiProjectionSection({
   emis,
   transactions,
-  monthlyIncomeGoal,
+  settlements,
   now,
   formatAmount,
 }: EmiProjectionSectionProps) {
@@ -24,7 +26,7 @@ export function EmiProjectionSection({
     return d.toISOString().split("T")[0]!;
   });
 
-  // Income for a given month key: real received income, else fall back to goal.
+  // Income for a given month key — ONLY actual received income, no goal fallback.
   const incomeFor = useMemo(() => {
     const map = new Map<string, number>();
     transactions.forEach((t) => {
@@ -33,8 +35,22 @@ export function EmiProjectionSection({
         map.set(k, (map.get(k) || 0) + t.amount);
       }
     });
-    return (key: string) => map.get(key) ?? monthlyIncomeGoal;
-  }, [transactions, monthlyIncomeGoal]);
+    return (key: string) => map.get(key) ?? 0;
+  }, [transactions]);
+
+  // Borrowed-money settlements (debt "received" payments) for a given month key.
+  const borrowedPaidFor = useMemo(() => {
+    const map = new Map<string, number>();
+    const borrowedTxIds = new Set(
+      transactions.filter((t) => t.mode === "debt" && t.flowType === "received").map((t) => t.id),
+    );
+    settlements.forEach((s) => {
+      if (!borrowedTxIds.has(s.transactionId)) return;
+      const k = s.date.substring(0, 7);
+      map.set(k, (map.get(k) || 0) + s.amount);
+    });
+    return (key: string) => map.get(key) ?? 0;
+  }, [transactions, settlements]);
 
   const projection = useMemo(() => {
     if (range === "custom" && customDate) {
@@ -44,12 +60,20 @@ export function EmiProjectionSection({
     return computeProjection(emis, now, parseInt(range), incomeFor);
   }, [emis, now, range, customDate, incomeFor]);
 
-  const totalEMI = projection.reduce((s, m) => s + m.emi, 0);
-  const totalIncome = projection.reduce((s, m) => s + m.income, 0);
-  const totalRemaining = totalIncome - totalEMI;
-  const worstMonth = projection.reduce(
-    (worst, m) => (m.remaining < worst.remaining ? m : worst),
-    projection[0] ?? { remaining: 0, label: "—", key: "" },
+  // Attach borrowed-paid amount per month for the "remaining" calc.
+  const rows = projection.map((m) => {
+    const borrowedPaid = borrowedPaidFor(m.key);
+    const netRemaining = m.remaining - borrowedPaid;
+    return { ...m, borrowedPaid, netRemaining };
+  });
+
+  const totalEMI = rows.reduce((s, m) => s + m.emi, 0);
+  const totalIncome = rows.reduce((s, m) => s + m.income, 0);
+  const totalBorrowedPaid = rows.reduce((s, m) => s + m.borrowedPaid, 0);
+  const totalNet = totalIncome - totalEMI - totalBorrowedPaid;
+  const worstMonth = rows.reduce(
+    (worst, m) => (m.netRemaining < worst.netRemaining ? m : worst),
+    rows[0] ?? { netRemaining: 0, label: "—", key: "" },
   );
 
   return (
@@ -60,8 +84,8 @@ export function EmiProjectionSection({
             Income After EMI — Past Months
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Total income minus EMI outflow for each past month. Falls back to your monthly income
-            goal when no income is logged.
+            Actual income minus EMI outflow and borrowed-money payments. Uses only real logged
+            income — no assumptions when a month has none.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -90,7 +114,7 @@ export function EmiProjectionSection({
             onChange={(e) => setCustomDate(e.target.value)}
             className="h-8 w-auto text-xs"
           />
-          <span className="text-xs text-muted-foreground">({projection.length} months)</span>
+          <span className="text-xs text-muted-foreground">({rows.length} months)</span>
         </div>
       )}
 
@@ -112,45 +136,41 @@ export function EmiProjectionSection({
             {formatAmount(totalEMI)}
           </p>
         </div>
+        <div className="rounded-xl border border-border p-3 bg-rose-500/5">
+          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+            Borrowed Paid
+          </p>
+          <p className="text-base font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">
+            {formatAmount(totalBorrowedPaid)}
+          </p>
+        </div>
         <div
           className={`rounded-xl border p-3 ${
-            totalRemaining >= 0
+            totalNet >= 0
               ? "border-emerald-200 dark:border-emerald-900 bg-emerald-500/5"
               : "border-rose-200 dark:border-rose-900 bg-rose-500/5"
           }`}
         >
           <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-            Remaining
+            Net Remaining
           </p>
           <p
             className={`text-base font-extrabold mt-0.5 ${
-              totalRemaining >= 0
+              totalNet >= 0
                 ? "text-emerald-600 dark:text-emerald-400"
                 : "text-rose-600 dark:text-rose-400"
             }`}
           >
-            {totalRemaining >= 0 ? "+" : "-"}
-            {formatAmount(Math.abs(totalRemaining))}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border p-3 bg-muted/30">
-          <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-            Tightest Month
-          </p>
-          <p className="text-base font-extrabold text-foreground mt-0.5">
-            {worstMonth.label}
-            <span className="text-xs font-semibold text-muted-foreground ml-1">
-              {worstMonth.remaining >= 0 ? "+" : "-"}
-              {formatAmount(Math.abs(worstMonth.remaining))}
-            </span>
+            {totalNet >= 0 ? "+" : "-"}
+            {formatAmount(Math.abs(totalNet))}
           </p>
         </div>
       </div>
 
       {/* Per-month bars */}
       <div className="space-y-2.5">
-        {projection.map((m) => {
-          const maxIncome = Math.max(...projection.map((x) => x.income), 1);
+        {rows.map((m) => {
+          const maxIncome = Math.max(...rows.map((x) => x.income), 1);
           const incomePct = (m.income / maxIncome) * 100;
           const emiPct = m.income > 0 ? (m.emi / m.income) * 100 : 0;
           return (
@@ -181,21 +201,57 @@ export function EmiProjectionSection({
                     {formatAmount(m.emi)}
                   </span>
                 </div>
+                {m.borrowedPaid > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 bg-muted h-2 rounded-full overflow-hidden relative">
+                      <div
+                        className="h-full rounded-full bg-rose-400 transition-all duration-500"
+                        style={{ width: `${Math.min(emiPct, 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-rose-600 dark:text-rose-400 w-20 text-right">
+                      {formatAmount(m.borrowedPaid)}
+                    </span>
+                  </div>
+                )}
               </div>
               <span
                 className={`text-[11px] font-bold w-20 text-right shrink-0 ${
-                  m.remaining >= 0
+                  m.netRemaining >= 0
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-rose-600 dark:text-rose-400"
                 }`}
               >
-                {m.remaining >= 0 ? "+" : "-"}
-                {formatAmount(Math.abs(m.remaining))}
+                {m.netRemaining >= 0 ? "+" : "-"}
+                {formatAmount(Math.abs(m.netRemaining))}
               </span>
             </div>
           );
         })}
       </div>
+
+      <div className="flex flex-wrap items-center gap-4 pt-3 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Income
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-teal-500" /> EMI
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-400" /> Borrowed paid
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Net remaining
+        </span>
+      </div>
+
+      <Link
+        to="/income-after-emi"
+        className="mt-4 flex items-center justify-center gap-1.5 text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline"
+      >
+        Open full Income After EMI section
+        <ChevronRight className="w-3.5 h-3.5" />
+      </Link>
     </div>
   );
 }
