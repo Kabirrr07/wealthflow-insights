@@ -80,8 +80,18 @@ interface AppContextType {
     c: Omit<InvestmentContribution, "id" | "createdAt">,
   ) => void;
   deleteContribution: (investmentId: string, contributionId: string) => void;
+  updateContribution: (
+    investmentId: string,
+    contributionId: string,
+    c: Partial<InvestmentContribution>,
+  ) => void;
   addReturn: (investmentId: string, r: Omit<InvestmentContribution, "id" | "createdAt">) => void;
   deleteReturn: (investmentId: string, returnId: string) => void;
+  updateReturn: (
+    investmentId: string,
+    returnId: string,
+    r: Partial<InvestmentContribution>,
+  ) => void;
   addWealthCategory: (cat: Omit<WealthCategory, "id">) => void;
   updateWealthCategory: (id: string, cat: Partial<WealthCategory>) => void;
   deleteWealthCategory: (id: string) => void;
@@ -329,6 +339,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : i,
       ),
     );
+  const updateContribution = (
+    investmentId: string,
+    contributionId: string,
+    updated: Partial<InvestmentContribution>,
+  ) =>
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId
+          ? {
+              ...i,
+              contributions: i.contributions.map((c) =>
+                c.id === contributionId ? { ...c, ...updated } : c,
+              ),
+            }
+          : i,
+      ),
+    );
   const addReturn = (investmentId: string, r: Omit<InvestmentContribution, "id" | "createdAt">) => {
     const newReturn: InvestmentContribution = { ...r, id: uid("ir"), createdAt: Date.now() };
     saveInvestments(
@@ -342,6 +369,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       investments.map((i) =>
         i.id === investmentId
           ? { ...i, returns: (i.returns ?? []).filter((r) => r.id !== returnId) }
+          : i,
+      ),
+    );
+  const updateReturn = (
+    investmentId: string,
+    returnId: string,
+    updated: Partial<InvestmentContribution>,
+  ) =>
+    saveInvestments(
+      investments.map((i) =>
+        i.id === investmentId
+          ? {
+              ...i,
+              returns: (i.returns ?? []).map((r) => (r.id === returnId ? { ...r, ...updated } : r)),
+            }
           : i,
       ),
     );
@@ -528,8 +570,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteInvestment,
         addContribution,
         deleteContribution,
+        updateContribution,
         addReturn,
         deleteReturn,
+        updateReturn,
         addWealthCategory,
         updateWealthCategory,
         deleteWealthCategory,

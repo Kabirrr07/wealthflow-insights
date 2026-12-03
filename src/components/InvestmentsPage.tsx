@@ -10,39 +10,28 @@ import {
   Trash2,
   ArrowDownLeft,
   ArrowUpRight,
-  Coins,
   Percent,
-  Calendar,
   History,
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/useConfirm";
 import {
   InvestmentFormDialog,
   ContributionDialog,
   ReturnDialog,
-  INV_COLORS,
   totalInvested,
   totalReturns,
   recoveredPct,
   gain,
   gainPct,
 } from "./InvestmentDialogs";
+import { InvestmentDetailsDialog } from "./InvestmentDetailsDialog";
 
 export function InvestmentsPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
-  const {
-    investments,
-    updateInvestment,
-    deleteInvestment,
-    deleteContribution,
-    deleteReturn,
-    formatAmount,
-    currency,
-  } = useApp();
+  const { investments, deleteInvestment, formatAmount, currency } = useApp();
 
   const [isInvModalOpen, setIsInvModalOpen] = useState(false);
   const [editingInv, setEditingInv] = useState<Investment | null>(null);
@@ -445,217 +434,18 @@ export function InvestmentsPage() {
       />
       <ContributionDialog investment={contribFor} onClose={() => setContribFor(null)} />
       <ReturnDialog investment={returnFor} onClose={() => setReturnFor(null)} />
-
-      {/* Details Dialog */}
-      <Dialog open={!!detailInv} onOpenChange={(o) => !o && setDetailInv(null)}>
-        <DialogContent className="sm:max-w-[480px] p-6 max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <span
-                className="w-3 h-3 rounded-full"
-                style={{ backgroundColor: detailInv?.color }}
-              />
-              {detailInv?.name}
-            </DialogTitle>
-          </DialogHeader>
-          {detailInv && (
-            <div className="py-2 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Invested
-                  </p>
-                  <p className="text-sm font-bold text-foreground">
-                    {formatAmount(totalInvested(detailInv))}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Current
-                  </p>
-                  <p className="text-sm font-bold text-foreground">
-                    {formatAmount(detailInv.currentValue)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Gain
-                  </p>
-                  <p
-                    className={`text-sm font-bold ${
-                      gain(detailInv) >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
-                    }`}
-                  >
-                    {gain(detailInv) >= 0 ? "+" : "-"}
-                    {formatAmount(Math.abs(gain(detailInv)))}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border p-3">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Recovered
-                  </p>
-                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                    {formatAmount(totalReturns(detailInv))}
-                  </p>
-                </div>
-              </div>
-
-              {/* Unified transaction log: contributions + returns merged */}
-              {(() => {
-                const contribs = detailInv.contributions.map((c) => ({
-                  ...c,
-                  kind: "investment" as const,
-                  sign: -1,
-                }));
-                const returns = (detailInv.returns ?? []).map((r) => ({
-                  ...r,
-                  kind: "return" as const,
-                  sign: 1,
-                }));
-                const log = [...contribs, ...returns].sort(
-                  (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-                );
-                const totalContribs = contribs.reduce((s, c) => s + c.amount, 0);
-                const totalRets = returns.reduce((s, r) => s + r.amount, 0);
-                return (
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                        <History className="w-4 h-4 text-muted-foreground" />
-                        Transaction Log
-                      </h4>
-                      <span className="text-xs text-muted-foreground">{log.length} entries</span>
-                    </div>
-
-                    {/* Summary row */}
-                    <div className="grid grid-cols-2 gap-2 mb-3">
-                      <div className="rounded-lg border border-violet-500/30 bg-violet-500/5 p-2.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
-                          Invested
-                        </p>
-                        <p className="text-sm font-bold text-foreground">
-                          {formatAmount(totalContribs)}
-                        </p>
-                      </div>
-                      <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                          Returned
-                        </p>
-                        <p className="text-sm font-bold text-foreground">
-                          {formatAmount(totalRets)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {log.length === 0 ? (
-                      <p className="text-xs text-muted-foreground p-4 rounded-lg bg-muted/30 text-center">
-                        No transactions yet. Use "Add Money" or "Record Return" to log activity.
-                      </p>
-                    ) : (
-                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                        {log.map((e) => {
-                          const isInvestment = e.kind === "investment";
-                          return (
-                            <div
-                              key={e.id}
-                              className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <div
-                                  className={`p-1.5 rounded-lg shrink-0 ${
-                                    isInvestment
-                                      ? "bg-violet-500/10 text-violet-600"
-                                      : "bg-emerald-500/10 text-emerald-600"
-                                  }`}
-                                >
-                                  {isInvestment ? (
-                                    <ArrowDownLeft className="w-3.5 h-3.5" />
-                                  ) : (
-                                    <ArrowUpRight className="w-3.5 h-3.5" />
-                                  )}
-                                </div>
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5">
-                                    <span
-                                      className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                                        isInvestment
-                                          ? "bg-violet-500/15 text-violet-600 dark:text-violet-400"
-                                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                                      }`}
-                                    >
-                                      {isInvestment ? "Invest" : "Return"}
-                                    </span>
-                                    <p
-                                      className={`text-xs font-semibold ${
-                                        isInvestment
-                                          ? "text-foreground"
-                                          : "text-emerald-600 dark:text-emerald-400"
-                                      }`}
-                                    >
-                                      {isInvestment ? "-" : "+"}
-                                      {formatAmount(e.amount)}
-                                    </p>
-                                  </div>
-                                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                                    {e.date}
-                                    {e.note ? ` • ${e.note}` : ""}
-                                  </p>
-                                </div>
-                              </div>
-                              <button
-                                onClick={async () => {
-                                  const ok = await confirm({
-                                    title: `Delete this ${isInvestment ? "contribution" : "return"}?`,
-                                    description: `This ${isInvestment ? "contribution" : "return"} of ${formatAmount(e.amount)} will be permanently removed from the investment. This cannot be undone.`,
-                                    confirmLabel: "Delete",
-                                  });
-                                  if (ok) {
-                                    if (isInvestment) deleteContribution(detailInv.id, e.id);
-                                    else deleteReturn(detailInv.id, e.id);
-                                  }
-                                }}
-                                className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-muted transition-colors shrink-0"
-                                title="Delete entry"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  onClick={() => {
-                    setContribFor(detailInv);
-                    setDetailInv(null);
-                  }}
-                  className="bg-violet-600 hover:bg-violet-700 text-white"
-                >
-                  <ArrowDownLeft className="w-4 h-4 mr-2" />
-                  Add Money
-                </Button>
-                <Button
-                  onClick={() => {
-                    setReturnFor(detailInv);
-                    setDetailInv(null);
-                  }}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  <RotateCcw className="w-4 h-4 mr-2" />
-                  Record Return
-                </Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <InvestmentDetailsDialog
+        investment={detailInv}
+        onClose={() => setDetailInv(null)}
+        onAddMoney={(inv) => {
+          setDetailInv(null);
+          setContribFor(inv);
+        }}
+        onRecordReturn={(inv) => {
+          setDetailInv(null);
+          setReturnFor(inv);
+        }}
+      />
       {confirmDialog}
     </div>
   );
