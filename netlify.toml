@@ -1,0 +1,14 @@
+# Netlify deployment config for this TanStack Start (nitro SSR) app.
+# The build runs `vite build`, which (via nitro) emits a serverless function
+# plus a static client bundle. We set the Netlify preset so nitro generates
+# the on-demand function and the catch-all redirect that hands every path to
+# the SSR handler — this fixes the "Page not found" 404 on client-side routes.
+
+[build]
+  command = "npm run build"
+  # nitro's netlify preset outputs the deployable site here.
+  publish = ".netlify/preview-1795055456017605715.vibepreview.app"
+  functions = ".netlify/functions-internal"
+
+[functions]
+  node_bundler = "esbuild"

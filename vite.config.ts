@@ -18,4 +18,10 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Deploy target: Netlify. The sandbox build forces the cloudflare-module
+  // preset regardless, so this only takes effect on Netlify's own build,
+  // where nitro emits a Netlify serverless function + a catch-all redirect
+  // that routes every path through SSR. Without this, client-side routes
+  // (e.g. /analytics, /wealth) 404 on Netlify.
+  nitro: { preset: "netlify" },
 });
