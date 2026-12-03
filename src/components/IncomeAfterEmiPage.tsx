@@ -1,20 +1,23 @@
 import { useState, useMemo } from "react";
 import { useApp } from "@/lib/store";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { computeProjection, computeProjectionRange } from "@/lib/emi-finance";
 import type { EMI, Transaction, Settlement } from "@/lib/types";
-import { ArrowDownRight, ArrowUpRight, TrendingDown, Wallet, Calendar } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingDown, Wallet, Calendar, PiggyBank } from "lucide-react";
 
 interface IncomeAfterEmiPageProps {}
 
 export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
-  const { emis, transactions, settlements, purchases, formatAmount } = useApp();
+  const { emis, transactions, settlements, purchases, expenses, formatAmount } = useApp();
   const now = new Date();
   const [range, setRange] = useState<"3" | "6" | "12" | "custom">("6");
   const [customDate, setCustomDate] = useState<string>(() => {
     const d = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     return d.toISOString().split("T")[0]!;
   });
+  // Toggle: subtract recurring expenses from remaining salary. ON by default.
+  const [subtractExpenses, setSubtractExpenses] = useState(true);
 
   // Income for a given month key — ONLY actual received income, no goal fallback.
   const incomeFor = useMemo(() => {
@@ -52,6 +55,16 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
     return (key: string) => map.get(key) ?? 0;
   }, [purchases]);
 
+  // Recurring expenses for a given month key.
+  const expensesFor = useMemo(() => {
+    const map = new Map<string, number>();
+    expenses.forEach((e) => {
+      const k = e.date.substring(0, 7);
+      map.set(k, (map.get(k) || 0) + e.amount);
+    });
+    return (key: string) => map.get(key) ?? 0;
+  }, [expenses]);
+
   const projection = useMemo(() => {
     if (range === "custom" && customDate) {
       const from = new Date(customDate + "T00:00:00");
@@ -60,20 +73,28 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
     return computeProjection(emis, now, parseInt(range), incomeFor);
   }, [emis, now, range, customDate, incomeFor]);
 
-  // Attach borrowed-paid + purchases per month for the "remaining" calc.
+  // Attach borrowed-paid + purchases + expenses per month for the "remaining" calc.
   const rows = projection.map((m) => {
     const borrowedPaid = borrowedPaidFor(m.key);
     const purchasesAmt = purchasesFor(m.key);
-    const incomeAfterEmi = m.income - m.emi;
-    const netRemaining = incomeAfterEmi - borrowedPaid - purchasesAmt;
-    return { ...m, borrowedPaid, purchasesAmt, incomeAfterEmi, netRemaining };
+    const expensesAmt = expensesFor(m.key);
+    const deductions =
+      m.emi + borrowedPaid + purchasesAmt + (subtractExpenses ? expensesAmt : 0);
+    const netRemaining = m.income - deductions;
+    // Savings = income minus ALL outflows (always includes expenses)
+    const savings = Math.max(0, m.income - m.emi - borrowedPaid - purchasesAmt - expensesAmt);
+    return { ...m, borrowedPaid, purchasesAmt, expensesAmt, netRemaining, savings };
   });
 
   const totalIncome = rows.reduce((s, m) => s + m.income, 0);
   const totalEMI = rows.reduce((s, m) => s + m.emi, 0);
   const totalBorrowedPaid = rows.reduce((s, m) => s + m.borrowedPaid, 0);
   const totalPurchases = rows.reduce((s, m) => s + m.purchasesAmt, 0);
-  const totalNet = totalIncome - totalEMI - totalBorrowedPaid - totalPurchases;
+  const totalExpenses = rows.reduce((s, m) => s + m.expensesAmt, 0);
+  const totalNet = subtractExpenses
+    ? totalIncome - totalEMI - totalBorrowedPaid - totalPurchases - totalExpenses
+    : totalIncome - totalEMI - totalBorrowedPaid - totalPurchases;
+  const totalSavings = rows.reduce((s, m) => s + m.savings, 0);
   const worstMonth = rows.reduce(
     (worst, m) => (m.netRemaining < worst.netRemaining ? m : worst),
     rows[0] ?? { netRemaining: 0, label: "—", key: "" },
@@ -101,11 +122,24 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
       </div>
 
       <div className="bg-card rounded-2xl shadow-xs border border-border p-5">
+        {/* Toggle: subtract recurring expenses */}
+        <div className="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-border">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-foreground tracking-tight">
+              Deduct recurring expenses
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Subtract your Expenses from remaining salary each month (on by default).
+            </p>
+          </div>
+          <Switch checked={subtractExpenses} onCheckedChange={setSubtractExpenses} />
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-1">
           <div>
             <h3 className="text-lg font-bold text-foreground tracking-tight">Past Months</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Income − EMI − borrowed payments, per month.
+              Income − EMI − borrowed payments − purchases − expenses, per month.
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -139,7 +173,7 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
         )}
 
         {/* Period totals */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 mb-4">
+        <div className="grid grid-cols-2 sm:grid-cols-7 gap-3 mt-4 mb-4">
           <div className="rounded-xl border border-border p-3 bg-muted/30">
             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
               Period Income
@@ -172,6 +206,14 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
               {formatAmount(totalPurchases)}
             </p>
           </div>
+          <div className="rounded-xl border border-border p-3 bg-orange-500/5">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+              Expenses
+            </p>
+            <p className="text-base font-extrabold text-orange-600 dark:text-orange-400 mt-0.5">
+              {formatAmount(totalExpenses)}
+            </p>
+          </div>
           <div
             className={`rounded-xl border p-3 ${
               totalNet >= 0
@@ -180,7 +222,7 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
             }`}
           >
             <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
-              Net Remaining
+              {subtractExpenses ? "Net Remaining" : "Net (pre-expenses)"}
             </p>
             <p
               className={`text-base font-extrabold mt-0.5 ${
@@ -191,6 +233,14 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
             >
               {totalNet >= 0 ? "+" : "-"}
               {formatAmount(Math.abs(totalNet))}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 p-3 bg-emerald-500/10">
+            <p className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+              Period Savings
+            </p>
+            <p className="text-base font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {formatAmount(totalSavings)}
             </p>
           </div>
         </div>
@@ -255,6 +305,32 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
                       </span>
                     </div>
                   )}
+                  {m.expensesAmt > 0 && (
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-muted h-2 rounded-full overflow-hidden relative">
+                        <div
+                          className="h-full rounded-full bg-orange-400 transition-all duration-500"
+                          style={{ width: `${Math.min(emiPct, 100)}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-400 w-20 text-right">
+                        {formatAmount(m.expensesAmt)}
+                      </span>
+                    </div>
+                  )}
+                  {m.savings > 0 && (
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 bg-muted h-2 rounded-full overflow-hidden relative">
+                        <div
+                          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                          style={{ width: `${Math.min(emiPct, 100)}%` }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 w-20 text-right">
+                        {formatAmount(m.savings)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <span
                   className={`text-[11px] font-bold w-20 text-right shrink-0 ${
@@ -285,7 +361,10 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
             <span className="w-2.5 h-2.5 rounded-full bg-pink-400" /> Purchases
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Net remaining
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-400" /> Expenses
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Savings
           </span>
         </div>
       </div>

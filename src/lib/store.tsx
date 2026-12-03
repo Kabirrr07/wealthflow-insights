@@ -14,6 +14,7 @@ import type {
   WealthItem,
   EMI,
   Purchase,
+  Expense,
   Settlement,
 } from "./types";
 export type {
@@ -29,6 +30,7 @@ export type {
   WealthItem,
   EMI,
   Purchase,
+  Expense,
   Settlement,
 } from "./types";
 import {
@@ -42,6 +44,7 @@ import {
   INITIAL_WEALTH_ITEMS,
   INITIAL_EMIS,
   INITIAL_PURCHASES,
+  INITIAL_EXPENSES,
 } from "./seed";
 export {
   DEFAULT_CURRENCIES,
@@ -63,6 +66,7 @@ interface AppContextType {
   wealthItems: WealthItem[];
   emis: EMI[];
   purchases: Purchase[];
+  expenses: Expense[];
   settlements: Settlement[];
   addTransaction: (tx: Omit<Transaction, "id" | "createdAt">) => void;
   updateTransaction: (id: string, tx: Partial<Transaction>) => void;
@@ -104,6 +108,9 @@ interface AppContextType {
   addPurchase: (p: Omit<Purchase, "id" | "createdAt">) => void;
   updatePurchase: (id: string, p: Partial<Purchase>) => void;
   deletePurchase: (id: string) => void;
+  addExpense: (e: Omit<Expense, "id" | "createdAt">) => void;
+  updateExpense: (id: string, e: Partial<Expense>) => void;
+  deleteExpense: (id: string) => void;
   addSettlement: (s: Omit<Settlement, "id" | "createdAt">) => void;
   deleteSettlement: (id: string) => void;
   clearSettlementsForTransaction: (transactionId: string) => void;
@@ -136,6 +143,7 @@ const STORAGE_KEY_WCAT = "income_tracker_wealth_cat_v1";
 const STORAGE_KEY_WITEM = "income_tracker_wealth_item_v1";
 const STORAGE_KEY_EMI = "income_tracker_emis_v1";
 const STORAGE_KEY_PUR = "income_tracker_purchases_v1";
+const STORAGE_KEY_EXP = "income_tracker_expenses_v1";
 const STORAGE_KEY_SET = "income_tracker_settlements_v1";
 
 function uid(prefix: string) {
@@ -153,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [wealthItems, setWealthItems] = useState<WealthItem[]>(INITIAL_WEALTH_ITEMS);
   const [emis, setEmis] = useState<EMI[]>(INITIAL_EMIS);
   const [purchases, setPurchases] = useState<Purchase[]>(INITIAL_PURCHASES);
+  const [expenses, setExpenses] = useState<Expense[]>(INITIAL_EXPENSES);
   const [settlements, setSettlements] = useState<Settlement[]>([]);
   const [monthlyIncomeGoal, setMonthlyIncomeGoalState] = useState<number>(200000);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -201,6 +210,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (savedPur) {
         const p = JSON.parse(savedPur);
         if (Array.isArray(p)) setPurchases(p);
+      }
+      const savedExp = localStorage.getItem(STORAGE_KEY_EXP);
+      if (savedExp) {
+        const p = JSON.parse(savedExp);
+        if (Array.isArray(p)) setExpenses(p);
       }
       const savedSet = localStorage.getItem(STORAGE_KEY_SET);
       if (savedSet) {
@@ -272,6 +286,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPurchases(next);
     try {
       localStorage.setItem(STORAGE_KEY_PUR, JSON.stringify(next));
+    } catch {}
+  };
+  const saveExpenses = (next: Expense[]) => {
+    setExpenses(next);
+    try {
+      localStorage.setItem(STORAGE_KEY_EXP, JSON.stringify(next));
     } catch {}
   };
   const saveSettlements = (next: Settlement[]) => {
@@ -412,6 +432,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     savePurchases(purchases.map((p) => (p.id === id ? { ...p, ...updated } : p)));
   const deletePurchase = (id: string) => savePurchases(purchases.filter((p) => p.id !== id));
 
+  const addExpense = (e: Omit<Expense, "id" | "createdAt">) =>
+    saveExpenses([{ ...e, id: uid("exp"), createdAt: Date.now() }, ...expenses]);
+  const updateExpense = (id: string, updated: Partial<Expense>) =>
+    saveExpenses(expenses.map((e) => (e.id === id ? { ...e, ...updated } : e)));
+  const deleteExpense = (id: string) => saveExpenses(expenses.filter((e) => e.id !== id));
+
   const addSettlement = (s: Omit<Settlement, "id" | "createdAt">) => {
     const newSettlement: Settlement = { ...s, id: uid("set"), createdAt: Date.now() };
     saveSettlements([newSettlement, ...settlements]);
@@ -466,6 +492,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveWealthItems(INITIAL_WEALTH_ITEMS);
     saveEmis(INITIAL_EMIS);
     savePurchases(INITIAL_PURCHASES);
+    saveExpenses(INITIAL_EXPENSES);
     setMode("income");
   };
   const clearAllData = () => {
@@ -474,6 +501,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     saveWealthItems([]);
     saveEmis([]);
     savePurchases([]);
+    saveExpenses([]);
     saveSettlements([]);
   };
 
@@ -492,6 +520,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         wealthItems,
         emis,
         purchases,
+        expenses,
         settlements,
       },
       null,
@@ -508,6 +537,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (result.wealthItems) saveWealthItems(result.wealthItems);
       if (result.emis) saveEmis(result.emis);
       if (result.purchases) savePurchases(result.purchases);
+      if (result.expenses) saveExpenses(result.expenses);
       if (result.settlements) saveSettlements(result.settlements);
       if (result.currency) setCurrency(result.currency);
       if (result.monthlyIncomeGoal) setMonthlyIncomeGoal(result.monthlyIncomeGoal);
@@ -556,6 +586,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         wealthItems,
         emis,
         purchases,
+        expenses,
         settlements,
         addTransaction,
         updateTransaction,
@@ -586,6 +617,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addPurchase,
         updatePurchase,
         deletePurchase,
+        addExpense,
+        updateExpense,
+        deleteExpense,
         addSettlement,
         deleteSettlement,
         clearSettlementsForTransaction,

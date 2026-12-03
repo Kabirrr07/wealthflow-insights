@@ -1,15 +1,17 @@
 import { useState, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { ChevronRight } from "lucide-react";
 import { computeProjection, computeProjectionRange } from "@/lib/emi-finance";
-import type { EMI, Transaction, Settlement, Purchase } from "@/lib/types";
+import type { EMI, Transaction, Settlement, Purchase, Expense } from "@/lib/types";
 
 interface EmiProjectionSectionProps {
   emis: EMI[];
   transactions: Transaction[];
   settlements: Settlement[];
   purchases: Purchase[];
+  expenses: Expense[];
   now: Date;
   formatAmount: (n: number) => string;
 }
@@ -19,6 +21,7 @@ export function EmiProjectionSection({
   transactions,
   settlements,
   purchases,
+  expenses,
   now,
   formatAmount,
 }: EmiProjectionSectionProps) {
@@ -27,6 +30,8 @@ export function EmiProjectionSection({
     const d = new Date(now.getFullYear(), now.getMonth() - 5, 1);
     return d.toISOString().split("T")[0]!;
   });
+  // Toggle: subtract recurring expenses from remaining salary. ON by default.
+  const [subtractExpenses, setSubtractExpenses] = useState(true);
 
   // Income for a given month key — ONLY actual received income, no goal fallback.
   const incomeFor = useMemo(() => {
@@ -64,6 +69,16 @@ export function EmiProjectionSection({
     return (key: string) => map.get(key) ?? 0;
   }, [purchases]);
 
+  // Recurring expenses for a given month key.
+  const expensesFor = useMemo(() => {
+    const map = new Map<string, number>();
+    expenses.forEach((e) => {
+      const k = e.date.substring(0, 7);
+      map.set(k, (map.get(k) || 0) + e.amount);
+    });
+    return (key: string) => map.get(key) ?? 0;
+  }, [expenses]);
+
   const projection = useMemo(() => {
     if (range === "custom" && customDate) {
       const from = new Date(customDate + "T00:00:00");
@@ -72,19 +87,26 @@ export function EmiProjectionSection({
     return computeProjection(emis, now, parseInt(range), incomeFor);
   }, [emis, now, range, customDate, incomeFor]);
 
-  // Attach borrowed-paid + purchases per month for the "remaining" calc.
+  // Attach borrowed-paid + purchases + expenses per month for the "remaining" calc.
   const rows = projection.map((m) => {
     const borrowedPaid = borrowedPaidFor(m.key);
     const purchasesAmt = purchasesFor(m.key);
-    const netRemaining = m.remaining - borrowedPaid - purchasesAmt;
-    return { ...m, borrowedPaid, purchasesAmt, netRemaining };
+    const expensesAmt = expensesFor(m.key);
+    const netRemaining =
+      m.remaining - borrowedPaid - purchasesAmt - (subtractExpenses ? expensesAmt : 0);
+    const savings = Math.max(0, m.income - m.emi - borrowedPaid - purchasesAmt - expensesAmt);
+    return { ...m, borrowedPaid, purchasesAmt, expensesAmt, netRemaining, savings };
   });
 
   const totalEMI = rows.reduce((s, m) => s + m.emi, 0);
   const totalIncome = rows.reduce((s, m) => s + m.income, 0);
   const totalBorrowedPaid = rows.reduce((s, m) => s + m.borrowedPaid, 0);
   const totalPurchases = rows.reduce((s, m) => s + m.purchasesAmt, 0);
-  const totalNet = totalIncome - totalEMI - totalBorrowedPaid - totalPurchases;
+  const totalExpenses = rows.reduce((s, m) => s + m.expensesAmt, 0);
+  const totalNet = subtractExpenses
+    ? totalIncome - totalEMI - totalBorrowedPaid - totalPurchases - totalExpenses
+    : totalIncome - totalEMI - totalBorrowedPaid - totalPurchases;
+  const totalSavings = rows.reduce((s, m) => s + m.savings, 0);
   const worstMonth = rows.reduce(
     (worst, m) => (m.netRemaining < worst.netRemaining ? m : worst),
     rows[0] ?? { netRemaining: 0, label: "—", key: "" },

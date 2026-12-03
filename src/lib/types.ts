@@ -106,6 +106,17 @@ export interface Purchase {
   createdAt: number;
 }
 
+export interface Expense {
+  id: string;
+  name: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  category?: string | undefined;
+  note?: string | undefined;
+  color: string;
+  createdAt: number;
+}
+
 export interface CurrencyConfig {
   symbol: string;
   code: string;

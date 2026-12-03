@@ -2,6 +2,7 @@ import type {
   Category,
   CurrencyConfig,
   EMI,
+  Expense,
   Investment,
   InvestmentContribution,
   Mode,
@@ -43,6 +44,7 @@ export interface ImportResult {
   wealthItems?: WealthItem[];
   emis?: EMI[];
   purchases?: Purchase[];
+  expenses?: Expense[];
   settlements?: Settlement[];
   currency?: CurrencyConfig;
   monthlyIncomeGoal?: number;
@@ -558,6 +560,7 @@ function importFullBackup(parsed: any): ImportResult {
   const wItems: any[] = Array.isArray(parsed.wealthItems) ? parsed.wealthItems : [];
   const emisRaw: any[] = Array.isArray(parsed.emis) ? parsed.emis : [];
   const purs: any[] = Array.isArray(parsed.purchases) ? parsed.purchases : [];
+  const exps: any[] = Array.isArray(parsed.expenses) ? parsed.expenses : [];
   const setsRaw: any[] = Array.isArray(parsed.settlements) ? parsed.settlements : [];
   report.counts.incomes.source = txs.length;
   report.counts.categories.source = cats.length;
@@ -635,6 +638,16 @@ function importFullBackup(parsed: any): ImportResult {
     color: String(p.color ?? "#ec4899"),
     createdAt: Number(p.createdAt ?? Date.now()),
   }));
+  const expenses: Expense[] = exps.map((e: any) => ({
+    id: String(e.id ?? `exp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    name: String(e.name ?? "Expense"),
+    amount: Number(e.amount ?? 0),
+    date: String(e.date ?? new Date().toISOString().split("T")[0]),
+    category: e.category,
+    note: e.note,
+    color: String(e.color ?? "#f97316"),
+    createdAt: Number(e.createdAt ?? Date.now()),
+  }));
   const settlements: Settlement[] = setsRaw.map((s: any) => ({
     id: String(s.id ?? `set-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
     transactionId: String(s.transactionId ?? ""),
@@ -647,7 +660,7 @@ function importFullBackup(parsed: any): ImportResult {
   report.status = "SUCCESS";
   report.message =
     `Restored full backup: ${txs.length} transactions, ${cats.length} categories, ${invs.length} investments, ` +
-    `${wealthItems.length} wealth items, ${emis.length} EMIs, ${purchases.length} purchases, ${settlements.length} settlements. ` +
+    `${wealthItems.length} wealth items, ${emis.length} EMIs, ${purchases.length} purchases, ${expenses.length} expenses, ${settlements.length} settlements. ` +
     `Previous data was replaced.`;
   return {
     report,
@@ -658,6 +671,7 @@ function importFullBackup(parsed: any): ImportResult {
     wealthItems,
     emis,
     purchases,
+    expenses,
     settlements,
     currency: parsed.currency,
     monthlyIncomeGoal: parsed.monthlyIncomeGoal,
