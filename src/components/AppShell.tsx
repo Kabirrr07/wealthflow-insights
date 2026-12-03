@@ -305,6 +305,27 @@ export const AppShell = ({ children }: AppShellProps) => {
               className="max-w-6xl w-full mx-auto p-3 sm:p-4 md:p-8 flex-1 pb-36 md:pb-10 scroll-pb-36 route-enter"
             >
               {children}
+              <footer className="mt-8 pt-5 border-t border-border/60 flex flex-col items-center gap-1 text-center">
+                <p className="text-[11px] text-muted-foreground">
+                  Built by{" "}
+                  <a
+                    href="https://kingraj.nelify.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-foreground hover:text-primary transition-colors underline decoration-primary/40 underline-offset-2"
+                  >
+                    King
+                  </a>
+                </p>
+                <a
+                  href="https://kingraj.nelify.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-muted-foreground/70 hover:text-primary transition-colors"
+                >
+                  kingraj.nelify.app
+                </a>
+              </footer>
             </div>
           </main>
 
