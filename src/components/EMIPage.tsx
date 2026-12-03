@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useConfirm } from "@/components/useConfirm";
 import { EmiKpiCards } from "@/components/EmiKpiCards";
 import { EmiYearlyCharts } from "@/components/EmiYearlyCharts";
+import { EmiProjectionSection } from "@/components/EmiProjectionSection";
 import {
   computeEMI,
   computeEMIStats,
@@ -24,6 +25,8 @@ import {
   computeYearlyStats,
   computePaidSeries,
   monthsBetween,
+  monthsElapsed,
+  effectivePaidCount,
   type EMIInput,
 } from "@/lib/emi-finance";
 
@@ -41,7 +44,16 @@ const EMI_COLORS = [
 ];
 
 export function EMIPage() {
-  const { emis, addEMI, updateEMI, deleteEMI, transactions, formatAmount, currency } = useApp();
+  const {
+    emis,
+    addEMI,
+    updateEMI,
+    deleteEMI,
+    transactions,
+    formatAmount,
+    currency,
+    monthlyIncomeGoal,
+  } = useApp();
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<EMI | null>(null);
@@ -233,6 +245,14 @@ export function EMIPage() {
         </div>
       </div>
 
+      <EmiProjectionSection
+        emis={emis}
+        transactions={transactions}
+        monthlyIncomeGoal={monthlyIncomeGoal}
+        now={now}
+        formatAmount={formatAmount}
+      />
+
       <EmiYearlyCharts
         yearly={yearly}
         paidSeries={paidSeries}
@@ -347,6 +367,7 @@ function EMIDialog({
   const [monthlyAmount, setMonthlyAmount] = useState("");
   const [interestRate, setInterestRate] = useState("");
   const [numberOfEMIs, setNumberOfEMIs] = useState(""); // tenure months
+  const [paidCount, setPaidCount] = useState(""); // manual: EMIs already paid
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]!);
   const [note, setNote] = useState("");
   const [color, setColor] = useState(EMI_COLORS[0]!);
@@ -359,6 +380,11 @@ function EMIDialog({
         setMonthlyAmount(String(editing.monthlyAmount));
         setInterestRate(String(editing.interestRate));
         setNumberOfEMIs(String(monthsBetween(editing.startDate, editing.endDate)));
+        setPaidCount(
+          editing.paidCount != null
+            ? String(editing.paidCount)
+            : String(monthsElapsed(editing.startDate, new Date())),
+        );
         setStartDate(editing.startDate);
         setNote(editing.note ?? "");
         setColor(editing.color);
@@ -368,6 +394,7 @@ function EMIDialog({
         setMonthlyAmount("");
         setInterestRate("");
         setNumberOfEMIs("");
+        setPaidCount("");
         setStartDate(new Date().toISOString().split("T")[0]!);
         setNote("");
         setColor(EMI_COLORS[0]!);
@@ -422,6 +449,8 @@ function EMIDialog({
       startDate,
     });
 
+    const paidN = paidCount === "" ? undefined : Math.max(0, parseInt(paidCount) || 0);
+
     const payload = {
       name: name.trim(),
       totalAmount: principal,
@@ -431,6 +460,7 @@ function EMIDialog({
       endDate: computed.endDate,
       note: note.trim() || undefined,
       color,
+      paidCount: paidN,
     };
     if (editing) {
       updateEMI(editing.id, payload);
@@ -521,6 +551,26 @@ function EMIDialog({
               onChange={(e) => setStartDate(e.target.value)}
               required
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-semibold flex items-center gap-1.5">
+              EMIs Already Paid
+              <span className="text-[10px] font-normal text-muted-foreground">
+                (auto-increments monthly)
+              </span>
+            </Label>
+            <Input
+              type="number"
+              step="1"
+              min="0"
+              placeholder="auto from start date"
+              value={paidCount}
+              onChange={(e) => setPaidCount(e.target.value)}
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Leave blank to auto-count months since start. Set a number to mark more as paid — it
+              still auto-increments each month.
+            </p>
           </div>
 
           {/* Live preview of auto-calculation */}

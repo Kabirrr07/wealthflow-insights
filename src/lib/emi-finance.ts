@@ -104,6 +104,19 @@ export function monthsElapsed(start: string, ref: Date): number {
 }
 
 /**
+ * Effective number of installments paid for an EMI at `ref`.
+ * If `paidCount` (manual override) is set, use max(manual, auto-elapsed)
+ * — so the user can mark more as paid than the calendar suggests, and it
+ * still auto-increments month-over-month.
+ */
+export function effectivePaidCount(emi: EMI, ref: Date = new Date()): number {
+  const auto = monthsElapsed(emi.startDate, ref);
+  const total = monthsBetween(emi.startDate, emi.endDate);
+  const manual = typeof emi.paidCount === "number" && !isNaN(emi.paidCount) ? emi.paidCount : 0;
+  return Math.min(total, Math.max(auto, manual));
+}
+
+/**
  * Compute everything from a set of inputs, applying auto-calc rules:
  *  - If monthlyAmount is missing/0 → derive from principal + rate + tenure.
  *  - If interestRate is 0 but monthlyAmount is set and implies interest → derive rate.
@@ -163,7 +176,7 @@ export interface EMILifetimeStats {
  */
 export function computeEMIStats(emi: EMI, ref: Date = new Date()): EMILifetimeStats {
   const totalMonths = monthsBetween(emi.startDate, emi.endDate);
-  const elapsed = Math.min(monthsElapsed(emi.startDate, ref), totalMonths);
+  const elapsed = Math.min(effectivePaidCount(emi, ref), totalMonths);
   const remainingMonths = Math.max(0, totalMonths - elapsed);
 
   const monthly = emi.monthlyAmount;
@@ -307,6 +320,10 @@ function buildSchedule(emi: EMI, ref: Date): ScheduleInstallment[] {
   const startDay = new Date(emi.startDate + "T00:00:00").getDate();
   const refIdx = ref.getFullYear() * 12 + ref.getMonth();
   const monthlyRate = emi.interestRate / 100 / 12;
+  // Manual override: mark the first `paidCount` installments as paid regardless
+  // of the calendar, while still auto-incrementing with elapsed months.
+  const manualPaid = typeof emi.paidCount === "number" && !isNaN(emi.paidCount) ? emi.paidCount : 0;
+  const paidThreshold = Math.max(0, Math.min(totalMonths, manualPaid));
   let outstanding = emi.totalAmount;
   const schedule: ScheduleInstallment[] = [];
   for (let i = 0; i < totalMonths; i++) {
@@ -315,7 +332,8 @@ function buildSchedule(emi: EMI, ref: Date): ScheduleInstallment[] {
     const principal = Math.max(0, emi.monthlyAmount - interest);
     outstanding = Math.max(0, outstanding - principal);
     let paid = false;
-    if (monthIdx < refIdx) paid = true;
+    if (i < paidThreshold) paid = true;
+    else if (monthIdx < refIdx) paid = true;
     else if (monthIdx === refIdx && ref.getDate() >= startDay) paid = true;
     schedule.push({ monthIdx, interest, principal, paid });
   }
@@ -412,4 +430,47 @@ export function computePaidSeries(
     });
   }
   return all.slice(-months);
+}
+
+export interface ProjectionMonth {
+  key: string;
+  label: string;
+  emi: number; // total EMI due that month (active EMIs)
+  income: number; // income received that month (passed in)
+  remaining: number; // income - emi
+  cumulativeRemaining: number; // running total of remaining
+}
+
+/**
+ * Project EMI outflow vs income for the next N months (or until a target date),
+ * starting from `ref`. Income per month is supplied via `incomeFor(key)` so the
+ * caller can pull from real income transactions (and fall back to a goal/avg).
+ */
+export function computeProjection(
+  emis: EMI[],
+  ref: Date,
+  months: number,
+  incomeFor: (key: string) => number,
+): ProjectionMonth[] {
+  const out: ProjectionMonth[] = [];
+  let cumulative = 0;
+  for (let i = 0; i < months; i++) {
+    const d = new Date(ref.getFullYear(), ref.getMonth() + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+    const emi = emis.reduce((sum, e) => {
+      const start = new Date(e.startDate + "T00:00:00");
+      const end = new Date(e.endDate + "T00:00:00");
+      const monthStart = new Date(d.getFullYear(), d.getMonth(), 1);
+      const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+      // EMI is due this month if its active window overlaps the month
+      if (monthEnd >= start && monthStart <= end) return sum + e.monthlyAmount;
+      return sum;
+    }, 0);
+    const income = incomeFor(key) || 0;
+    const remaining = income - emi;
+    cumulative += remaining;
+    out.push({ key, label, emi, income, remaining, cumulativeRemaining: round2(cumulative) });
+  }
+  return out;
 }

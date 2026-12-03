@@ -623,6 +623,7 @@ function importFullBackup(parsed: any): ImportResult {
     note: e.note,
     color: String(e.color ?? "#14b8a6"),
     createdAt: Number(e.createdAt ?? Date.now()),
+    paidCount: typeof e.paidCount === "number" && !isNaN(e.paidCount) ? e.paidCount : undefined,
   }));
   const purchases: Purchase[] = purs.map((p: any) => ({
     id: String(p.id ?? `pur-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),

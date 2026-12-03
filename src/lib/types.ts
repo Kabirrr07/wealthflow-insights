@@ -92,6 +92,7 @@ export interface EMI {
   note?: string | undefined;
   color: string;
   createdAt: number;
+  paidCount?: number | undefined; // manual override: number of EMIs already paid (auto-increments monthly)
 }
 
 export interface Purchase {

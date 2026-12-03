@@ -1,6 +1,6 @@
 import { CreditCard, Edit2, Trash2, Calendar, Percent } from "lucide-react";
 import type { EMI } from "@/lib/store";
-import { computeEMIStats } from "@/lib/emi-finance";
+import { computeEMIStats, effectivePaidCount } from "@/lib/emi-finance";
 
 interface EmiCardProps {
   emi: EMI;
@@ -12,6 +12,8 @@ interface EmiCardProps {
 
 export function EmiCard({ emi: e, now, formatAmount, onEdit, onDelete }: EmiCardProps) {
   const stats = computeEMIStats(e, now);
+  const paidCount = effectivePaidCount(e, now);
+  const isManual = typeof e.paidCount === "number" && !isNaN(e.paidCount);
   return (
     <>
       <div className="flex items-start justify-between gap-3 mb-4">
@@ -101,8 +103,13 @@ export function EmiCard({ emi: e, now, formatAmount, onEdit, onDelete }: EmiCard
 
       <div>
         <div className="flex items-center justify-between text-xs mb-1">
-          <span className="text-muted-foreground">
-            Paid {stats.elapsedMonths}/{stats.totalMonths} months
+          <span className="text-muted-foreground flex items-center gap-1.5">
+            Paid {paidCount}/{stats.totalMonths} months
+            {isManual && (
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                manual
+              </span>
+            )}
           </span>
           <span className="font-semibold text-foreground">{stats.progressPct.toFixed(1)}%</span>
         </div>
