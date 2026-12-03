@@ -74,13 +74,17 @@ function ContactsPage() {
     return map;
   }, [categories]);
 
-  // Group all transactions in current mode by counterparty.
-  // Transactions without a counterparty are bucketed under "Uncategorized".
+  // Group all transactions in current mode by counterparty (debt) or category (income).
+  // In income mode the "contact" is the income category; in debt mode it's the
+  // borrower / lender / bank counterparty. Transactions without one are bucketed
+  // under "Uncategorized".
   const contacts = useMemo<ContactSummary[]>(() => {
     const modeTx = transactions.filter((t) => t.mode === mode);
     const map = new Map<string, Transaction[]>();
     modeTx.forEach((t) => {
-      const key = (t.counterparty && t.counterparty.trim()) || "Uncategorized";
+      const key = isIncome
+        ? (t.category && t.category.trim()) || "Uncategorized"
+        : (t.counterparty && t.counterparty.trim()) || "Uncategorized";
       const arr = map.get(key) ?? [];
       arr.push(t);
       map.set(key, arr);
