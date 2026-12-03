@@ -1,6 +1,15 @@
 import { useState, useMemo } from "react";
 import { useApp, type Expense } from "@/lib/store";
-import { Plus, Receipt, Edit2, Trash2, Calendar, TrendingDown, PiggyBank, Wallet } from "lucide-react";
+import {
+  Plus,
+  Receipt,
+  Edit2,
+  Trash2,
+  Calendar,
+  TrendingDown,
+  PiggyBank,
+  Wallet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -92,7 +101,9 @@ export function ExpensesPage() {
       transactions.filter((t) => t.mode === "debt" && t.flowType === "received").map((t) => t.id),
     );
     return settlements
-      .filter((s) => borrowedTxIds.has(s.transactionId) && s.date.substring(0, 7) === currentMonthKey)
+      .filter(
+        (s) => borrowedTxIds.has(s.transactionId) && s.date.substring(0, 7) === currentMonthKey,
+      )
       .reduce((s, x) => s + x.amount, 0);
   }, [transactions, settlements, currentMonthKey]);
 
@@ -465,7 +476,10 @@ export function ExpensesPage() {
             <p className="text-xs text-muted-foreground mt-1 mb-4">
               Add a recurring expense to track its impact on your monthly salary and savings.
             </p>
-            <Button onClick={openAdd} className="bg-orange-600 hover:bg-orange-700 text-white text-xs">
+            <Button
+              onClick={openAdd}
+              className="bg-orange-600 hover:bg-orange-700 text-white text-xs"
+            >
               <Plus className="w-3.5 h-3.5 mr-1" />
               Add Expense
             </Button>

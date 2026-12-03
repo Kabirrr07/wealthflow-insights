@@ -52,6 +52,7 @@ export function EMIPage() {
     transactions,
     settlements,
     purchases,
+    expenses,
     formatAmount,
     currency,
   } = useApp();
@@ -251,6 +252,7 @@ export function EMIPage() {
         transactions={transactions}
         settlements={settlements}
         purchases={purchases}
+        expenses={expenses}
         now={now}
         formatAmount={formatAmount}
       />

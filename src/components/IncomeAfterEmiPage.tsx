@@ -4,7 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { computeProjection, computeProjectionRange } from "@/lib/emi-finance";
 import type { EMI, Transaction, Settlement } from "@/lib/types";
-import { ArrowDownRight, ArrowUpRight, TrendingDown, Wallet, Calendar, PiggyBank } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  TrendingDown,
+  Wallet,
+  Calendar,
+  PiggyBank,
+} from "lucide-react";
 
 interface IncomeAfterEmiPageProps {}
 
@@ -78,8 +85,7 @@ export function IncomeAfterEmiPage({}: IncomeAfterEmiPageProps) {
     const borrowedPaid = borrowedPaidFor(m.key);
     const purchasesAmt = purchasesFor(m.key);
     const expensesAmt = expensesFor(m.key);
-    const deductions =
-      m.emi + borrowedPaid + purchasesAmt + (subtractExpenses ? expensesAmt : 0);
+    const deductions = m.emi + borrowedPaid + purchasesAmt + (subtractExpenses ? expensesAmt : 0);
     const netRemaining = m.income - deductions;
     // Savings = income minus ALL outflows (always includes expenses)
     const savings = Math.max(0, m.income - m.emi - borrowedPaid - purchasesAmt - expensesAmt);
