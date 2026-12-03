@@ -312,19 +312,11 @@ export const AppShell = ({ children }: AppShellProps) => {
                     href="https://kingraj.nelify.app/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-foreground hover:text-primary transition-colors underline decoration-primary/40 underline-offset-2"
+                    className="font-semibold text-red-500 hover:text-red-600 transition-colors underline decoration-red-500/40 underline-offset-2"
                   >
                     King
                   </a>
                 </p>
-                <a
-                  href="https://kingraj.nelify.app/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[10px] text-muted-foreground/70 hover:text-primary transition-colors"
-                >
-                  kingraj.nelify.app
-                </a>
               </footer>
             </div>
           </main>
