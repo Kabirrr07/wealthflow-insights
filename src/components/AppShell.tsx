@@ -29,6 +29,7 @@ import {
   ChevronRight,
   HandCoins,
   ClipboardList,
+  Receipt,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,15 @@ export const AppShell = ({ children }: AppShellProps) => {
         active: currentPath.startsWith("/purchases"),
         group: "more",
         color: "text-pink-600 dark:text-pink-400",
+      },
+      {
+        to: "/expenses",
+        label: "Expenses",
+        shortLabel: "Expenses",
+        icon: Receipt,
+        active: currentPath.startsWith("/expenses"),
+        group: "more",
+        color: "text-orange-600 dark:text-orange-400",
       },
       {
         to: "/settings",
@@ -359,7 +369,7 @@ export const AppShell = ({ children }: AppShellProps) => {
               <SheetHeader className="text-left mb-3">
                 <SheetTitle className="text-base">More Sections</SheetTitle>
                 <SheetDescription className="text-xs">
-                  Wealth, investments, EMIs, purchases and settings
+                  Wealth, investments, EMIs, purchases, expenses and settings
                 </SheetDescription>
               </SheetHeader>
               <div className="grid grid-cols-2 gap-2.5">
