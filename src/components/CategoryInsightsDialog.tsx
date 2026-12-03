@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Award,
   Zap,
@@ -18,16 +19,25 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Inbox,
+  CalendarRange,
   type LucideIcon,
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
+import { RANGE_PRESETS } from "@/components/CategoryModalProvider";
 import type { Transaction } from "@/lib/store";
+
+export type RangePreset =
+  "thisMonth" | "lastMonth" | "3m" | "6m" | "12m" | "thisYear" | "lastYear" | "all";
 
 export interface CategoryInsights {
   name: string;
   color: string;
+  range: RangePreset;
+  rangeStart: string;
+  rangeEnd: string;
   transactions: Transaction[];
   total: number;
+  lifetimeTotal: number;
   thisMonth: number;
   lastMonth: number;
   last3Months: number;
@@ -37,6 +47,7 @@ export interface CategoryInsights {
   highest: Transaction | null;
   monthly: { key: string; amount: number }[];
   count: number;
+  lifetimeCount: number;
 }
 
 interface Props {
@@ -44,6 +55,10 @@ interface Props {
   onClose: () => void;
   onEdit: (tx: Transaction) => void;
   getSettledAmount: (id: string) => number;
+  range: RangePreset;
+  onRangeChange: (r: RangePreset) => void;
+  customRange: { start: string; end: string } | null;
+  onCustomRangeChange: (r: { start: string; end: string } | null) => void;
 }
 
 function InsightStat({
@@ -53,7 +68,7 @@ function InsightStat({
   accent,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   icon: LucideIcon;
   accent: string;
 }) {
@@ -72,8 +87,18 @@ function InsightStat({
   );
 }
 
-export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAmount }: Props) {
+export function CategoryInsightsDialog({
+  insights,
+  onClose,
+  onEdit,
+  getSettledAmount,
+  range,
+  onRangeChange,
+  customRange,
+  onCustomRangeChange,
+}: Props) {
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
+  const [showCustom, setShowCustom] = useState(false);
   const open = !!insights;
 
   if (!insights) {
@@ -87,8 +112,11 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
   const {
     name,
     color,
+    rangeStart,
+    rangeEnd,
     transactions,
     total,
+    lifetimeTotal,
     thisMonth,
     lastMonth,
     last3Months,
@@ -98,7 +126,11 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
     highest,
     monthly,
     count,
+    lifetimeCount,
   } = insights;
+
+  const fmtDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   return (
     <>
@@ -117,13 +149,99 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
                   {name}
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-0.5">
-                  {count} transaction{count === 1 ? "" : "s"} · Category insights
+                  {count} of {lifetimeCount} transaction{lifetimeCount === 1 ? "" : "s"} · Category
+                  insights
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
-          {/* Time-based insights */}
+          {/* Range selector */}
+          <div className="rounded-xl border border-border bg-card p-2.5">
+            <div className="flex items-center gap-1.5 mb-2">
+              <CalendarRange className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Range
+              </span>
+              <span className="text-[10px] text-muted-foreground ml-auto tabular-nums">
+                {fmtDate(rangeStart)} → {fmtDate(rangeEnd)}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {RANGE_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    onRangeChange(p.id);
+                    setShowCustom(false);
+                  }}
+                  className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${
+                    range === p.id && !customRange && !showCustom
+                      ? "text-white"
+                      : "bg-muted text-muted-foreground hover:bg-muted/70"
+                  }`}
+                  style={
+                    range === p.id && !customRange && !showCustom
+                      ? { backgroundColor: color }
+                      : undefined
+                  }
+                >
+                  {p.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => setShowCustom((s) => !s)}
+                className={`text-[10px] font-semibold px-2 py-1 rounded-md transition-colors ${
+                  showCustom || customRange
+                    ? "text-white"
+                    : "bg-muted text-muted-foreground hover:bg-muted/70"
+                }`}
+                style={showCustom || customRange ? { backgroundColor: color } : undefined}
+              >
+                Custom
+              </button>
+            </div>
+
+            {showCustom && (
+              <div className="flex flex-col sm:flex-row gap-2 mt-2 pt-2 border-t border-border">
+                <Input
+                  type="date"
+                  value={customRange?.start ?? ""}
+                  onChange={(e) =>
+                    onCustomRangeChange({
+                      start: e.target.value,
+                      end: customRange?.end ?? "",
+                    })
+                  }
+                  className="h-8 text-xs flex-1"
+                />
+                <Input
+                  type="date"
+                  value={customRange?.end ?? ""}
+                  onChange={(e) =>
+                    onCustomRangeChange({
+                      start: customRange?.start ?? "",
+                      end: e.target.value,
+                    })
+                  }
+                  className="h-8 text-xs flex-1"
+                />
+                {customRange && (
+                  <button
+                    type="button"
+                    onClick={() => onCustomRangeChange(null)}
+                    className="text-[10px] font-semibold text-muted-foreground hover:text-foreground px-2"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Time-based insights (always full-life) */}
           <div className="grid grid-cols-3 gap-2">
             <InsightStat
               label="This Month"
@@ -145,10 +263,10 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
             />
           </div>
 
-          {/* Flow split + totals */}
+          {/* Range-scoped flow + totals */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <InsightStat
-              label="Total"
+              label="In Range"
               value={formatShort(total)}
               icon={Zap}
               accent="bg-muted text-muted-foreground"
@@ -173,11 +291,25 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
             />
           </div>
 
-          {/* Monthly trend bars */}
+          {/* Lifetime reference */}
+          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/50">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Lifetime total
+            </span>
+            <span className="text-sm font-bold text-foreground tabular-nums">
+              {formatShort(lifetimeTotal)}{" "}
+              <span className="text-[10px] font-medium text-muted-foreground">
+                · {lifetimeCount} entries
+              </span>
+            </span>
+          </div>
+
+          {/* Monthly trend bars within range */}
           {monthly.length > 0 && (
             <div className="p-3 rounded-xl border border-border bg-card">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                Monthly trend (last {monthly.length} active months)
+                Monthly trend ({monthly.length} active month{monthly.length === 1 ? "" : "s"} in
+                range)
               </p>
               <div className="space-y-1.5">
                 {monthly.map((m) => {
@@ -213,7 +345,7 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
             <div className="flex items-center justify-between p-3 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Highest Entry
+                  Highest in range
                 </p>
                 <p className="text-sm font-bold text-foreground truncate">{highest.title}</p>
                 <p className="text-[10px] text-muted-foreground">{highest.date}</p>
@@ -235,7 +367,7 @@ export function CategoryInsightsDialog({ insights, onClose, onEdit, getSettledAm
             {transactions.length === 0 ? (
               <div className="py-8 text-center">
                 <Inbox className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                <p className="text-xs text-muted-foreground">No transactions in this category.</p>
+                <p className="text-xs text-muted-foreground">No transactions in this range.</p>
               </div>
             ) : (
               <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
