@@ -30,10 +30,28 @@ jobs:
       - name: Build site
         run: bun run build
 
+      - name: Prepare static site with SPA fallback
+        run: |
+          rm -rf site && mkdir -p site
+          # TanStack Start's nitro build emits the static client bundle into
+          # .output/public. Fall back to the Vite client outDir (dist) if the
+          # nitro output is absent in a future config.
+          if [ -d ".output/public" ]; then
+            cp -r .output/public/. site/
+          else
+            cp -r dist/. site/
+          fi
+          # GitHub Pages serves 404.html for any unmatched path. Copying the
+          # SPA index there lets the client router take over on deep links
+          # (e.g. /wealthflow-insights/lent) instead of returning a hard 404.
+          if [ -f site/index.html ]; then
+            cp site/index.html site/404.html
+          fi
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .output/public
+          path: site
 
   deploy:
     environment:
