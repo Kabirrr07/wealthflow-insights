@@ -23,7 +23,7 @@ interface State {
  * fallback with a retry, so one bad render never blanks the app.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  override state: State = { hasError: false };
+  override state: State = { hasError: false, error: undefined };
 
   static getDerivedStateFromError(error: Error): State {
     return { hasError: true, error };
