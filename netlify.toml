@@ -1,10 +1,9 @@
 # TanStack Start (nitro) deployment config.
 # The build uses @leadconnector/vite-tanstack-config which runs the nitro
 # cloudflare-module preset, emitting the server entry to dist/server and the
-# static client bundle to dist/client. Netlify serves the static client bundle;
-# deep links resolve via the 404.html SPA fallback generated in the deploy
-# workflow.
+# static client bundle to dist/client. The prepare script creates the
+# index.html, 404.html, and .nojekyll files for static hosting.
 
 [build]
-  command = "npm run build"
+  command = "npm run build && node ./scripts/prepare-static-site.mjs"
   publish = "dist/client"

@@ -32,11 +32,8 @@ jobs:
 
       - name: Prepare static site with SPA fallback
         run: |
+          bun ./scripts/prepare-static-site.mjs
           rm -rf site && mkdir -p site
-          # @leadconnector/vite-tanstack-config runs the nitro cloudflare-module
-          # preset, emitting the static client bundle to dist/client (and the
-          # server entry to dist/server). Fall back to .output/public / dist
-          # for older build configs.
           if [ -d "dist/client" ]; then
             cp -r dist/client/. site/
           elif [ -d ".output/public" ]; then
@@ -44,12 +41,11 @@ jobs:
           else
             cp -r dist/. site/
           fi
-          # GitHub Pages serves 404.html for any unmatched path. Copying the
-          # SPA index there lets the client router take over on deep links
-          # (e.g. /wealthflow-insights/lent) instead of returning a hard 404.
-          if [ -f site/index.html ]; then
+          touch site/.nojekyll
+          if [ -f site/index.html ] && [ ! -f site/404.html ]; then
             cp site/index.html site/404.html
           fi
+          ls -la site/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
