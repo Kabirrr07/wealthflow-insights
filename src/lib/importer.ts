@@ -112,19 +112,20 @@ export function parseImport(jsonStr: string): ImportResult {
     return { report, transactions: [], categories: [] };
   }
 
-  // Format A: v2.0 tracker backup { incomes, categories, debts, people, exportDate, version }
-  const hasV2 =
-    Array.isArray(parsed.incomes) ||
-    Array.isArray(parsed.categories) ||
-    Array.isArray(parsed.debts) ||
-    Array.isArray(parsed.people);
-  if (hasV2) return importV2Backup(parsed);
-
-  // Format B: legacy lightweight { incomes: [...] }
-  if (Array.isArray(parsed.incomes)) return importIncomesOnly(parsed);
-
-  // Format C: full app backup { transactions, categories, currency, monthlyIncomeGoal }
+  // Format C: full app backup { transactions, categories, investments, wealth..., emis, ... }
+  // This is what exportDataJSON() produces and is the only format that preserves
+  // the full dataset (investments, wealth, EMIs, purchases, expenses, settlements).
+  // It must be detected FIRST: it contains a `categories` array, which would
+  // otherwise be misread as a v2 backup.
   if (Array.isArray(parsed.transactions)) return importFullBackup(parsed);
+
+  // Format A: v2.0 tracker backup { incomes, categories, debts, people, exportDate, version }
+  // `debts` and `people` arrays are unique to this format (the full backup has
+  // neither), so they are the reliable discriminator.
+  if (Array.isArray(parsed.debts) || Array.isArray(parsed.people)) return importV2Backup(parsed);
+
+  // Format B: legacy lightweight { incomes: [...] } with no debts/people/version
+  if (Array.isArray(parsed.incomes)) return importIncomesOnly(parsed);
 
   const report = emptyReport(
     "FAILED",
