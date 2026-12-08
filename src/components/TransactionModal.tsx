@@ -185,13 +185,13 @@ export function TransactionModal() {
     handleClose();
   };
 
-  // Light tint matching the current direction: green for lent, red for borrowed.
+  // Solid light tint matching the current direction: green for lent, red for borrowed.
   const tintClasses =
     currentMode === "debt"
       ? flowType === "given"
-        ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900/50"
-        : "bg-rose-50/70 dark:bg-rose-950/25 border-rose-200 dark:border-rose-900/50"
-      : "bg-blue-50/60 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50";
+        ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
+        : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60"
+      : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60";
 
   return (
     <Dialog open={isAddModalOpen} onOpenChange={(open) => !open && handleClose()}>
