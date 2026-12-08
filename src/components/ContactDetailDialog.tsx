@@ -18,7 +18,6 @@ import {
   HandCoins,
   CheckCircle2,
   Inbox,
-  Coins,
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { CategoryLink } from "@/components/CategoryModalProvider";
@@ -127,39 +126,85 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
             </div>
           </DialogHeader>
 
-          {/* Summary bar */}
-          <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-muted/30 border border-border">
-            <div className="text-center">
-              <div className="flex items-center justify-center gap-1 mb-1">
-                <ArrowDownLeft className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+          {/* HERO — Remaining to receive or pay (main highlight) */}
+          {(() => {
+            const hasDebt = sortedTx.some((t) => t.mode === "debt");
+            const isOwed = hasDebt
+              ? sortedTx.some((t) => t.mode === "debt" && t.flowType === "given")
+              : false;
+            const remainingLabel = hasDebt
+              ? isOwed
+                ? "Remaining to Receive"
+                : "Remaining to Pay"
+              : "Net Balance";
+            const remainingValue = hasDebt ? outstanding : Math.abs(contact.net);
+            const remainingPositive = hasDebt ? isOwed : contact.net >= 0;
+            const heroTone = remainingPositive ? "emerald" : "rose";
+            const toneClasses =
+              heroTone === "emerald"
+                ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
+                : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60";
+            const iconClasses =
+              heroTone === "emerald"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400";
+            const valueClasses =
+              heroTone === "emerald"
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-rose-600 dark:text-rose-400";
+            const Icon = remainingPositive ? ArrowDownLeft : ArrowUpRight;
+            return (
+              <div className={`rounded-2xl border p-4 sm:p-5 text-center ${toneClasses}`}>
+                <div
+                  className={`inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider ${iconClasses}`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {remainingLabel}
+                </div>
+                <p className={`text-2xl sm:text-3xl font-extrabold ${valueClasses}`}>
+                  {remainingPositive ? "+" : "-"}
+                  {formatAmount(remainingValue)}
+                </p>
+                <p className={`text-[11px] mt-1.5 ${iconClasses} font-medium`}>
+                  {remainingPositive ? "You are owed" : "You owe"} this amount
+                </p>
+              </div>
+            );
+          })()}
+
+          {/* Secondary stats — compact, de-emphasized */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="text-center px-2 py-2 rounded-lg bg-muted/30">
+              <div className="flex items-center justify-center gap-1 mb-0.5">
+                <ArrowDownLeft className="w-3 h-3 text-muted-foreground" />
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
                   In
                 </span>
               </div>
-              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 truncate">
+              <p className="text-xs font-semibold text-muted-foreground truncate">
                 {formatAmount(contact.totalReceived)}
               </p>
             </div>
-            <div className="text-center border-x border-border">
-              <div className="flex items-center justify-center gap-1 mb-1">
-                <ArrowUpRight className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+            <div className="text-center px-2 py-2 rounded-lg bg-muted/30 border-x border-border">
+              <div className="flex items-center justify-center gap-1 mb-0.5">
+                <ArrowUpRight className="w-3 h-3 text-muted-foreground" />
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Out
                 </span>
               </div>
-              <p className="text-sm font-bold text-rose-600 dark:text-rose-400 truncate">
+              <p className="text-xs font-semibold text-muted-foreground truncate">
                 {formatAmount(contact.totalGiven)}
               </p>
             </div>
-            <div className="text-center">
-              <div className="flex items-center justify-center gap-1 mb-1">
-                <ArrowRightLeft className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+            <div className="text-center px-2 py-2 rounded-lg bg-muted/30">
+              <div className="flex items-center justify-center gap-1 mb-0.5">
+                <ArrowRightLeft className="w-3 h-3 text-muted-foreground" />
                 <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Net
                 </span>
               </div>
               <p
-                className={`text-sm font-bold truncate ${
+                className={`text-xs font-semibold truncate ${
                   netPositive
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-rose-600 dark:text-rose-400"
@@ -170,18 +215,6 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
               </p>
             </div>
           </div>
-
-          {outstanding > 0 && (
-            <div className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50">
-              <span className="text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-                <Coins className="w-3.5 h-3.5" />
-                Outstanding
-              </span>
-              <span className="text-sm font-bold text-rose-600 dark:text-rose-400">
-                {formatAmount(outstanding)}
-              </span>
-            </div>
-          )}
 
           {/* Transaction list */}
           <div className="pt-2">
