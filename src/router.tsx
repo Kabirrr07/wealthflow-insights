@@ -3,6 +3,12 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { Wallet } from "lucide-react";
 
+const router = createRouter({
+  routeTree,
+  basepath: "/wealthflow-insights",
+  // ...keep your existing options here
+});
+
 function DefaultPending() {
   return (
     <div className="flex items-center justify-center py-20" aria-live="polite">
