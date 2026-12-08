@@ -33,10 +33,13 @@ jobs:
       - name: Prepare static site with SPA fallback
         run: |
           rm -rf site && mkdir -p site
-          # TanStack Start's nitro build emits the static client bundle into
-          # .output/public. Fall back to the Vite client outDir (dist) if the
-          # nitro output is absent in a future config.
-          if [ -d ".output/public" ]; then
+          # @leadconnector/vite-tanstack-config runs the nitro cloudflare-module
+          # preset, emitting the static client bundle to dist/client (and the
+          # server entry to dist/server). Fall back to .output/public / dist
+          # for older build configs.
+          if [ -d "dist/client" ]; then
+            cp -r dist/client/. site/
+          elif [ -d ".output/public" ]; then
             cp -r .output/public/. site/
           else
             cp -r dist/. site/

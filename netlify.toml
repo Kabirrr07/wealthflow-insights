@@ -1,9 +1,10 @@
-# Static SPA deployment config.
-# The app is a client-side SPA (localStorage-backed). `vite build` (via the
-# TanStack Start nitro preset) emits the static client bundle into
-# .output/public. A 404.html SPA fallback is generated in the deploy workflow
-# so deep links resolve on GitHub Pages / Netlify without server rewrites.
+# TanStack Start (nitro) deployment config.
+# The build uses @leadconnector/vite-tanstack-config which runs the nitro
+# cloudflare-module preset, emitting the server entry to dist/server and the
+# static client bundle to dist/client. Netlify serves the static client bundle;
+# deep links resolve via the 404.html SPA fallback generated in the deploy
+# workflow.
 
 [build]
   command = "npm run build"
-  publish = ".output/public"
+  publish = "dist/client"
