@@ -1,17 +1,21 @@
-import { defineConfig } from "@leadconnector/vite-tanstack-config";
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 export default defineConfig({
-  devServerBridge: { errorCollector: false },
-  tanstackStart: {
-    server: { entry: "server" },
-    router: {
-      basepath: "/wealthflow-insights",
-    },
-    spa: {
-      enabled: true,
-    },
-  },
-  nitro: {
-    preset: "github-pages",
+  base: "/wealthflow-insights/",
+  plugins: [
+    tsConfigPaths(),
+    tanstackRouter({
+      target: "react",
+      autoCodeSplitting: true,
+    }),
+    react(),
+    tailwindcss(),
+  ],
+  build: {
+    outDir: "dist",
   },
 });
