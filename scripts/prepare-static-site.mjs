@@ -22,6 +22,9 @@ function prepareDir(dir) {
 
   console.log(`[prepare-static-site] Found in ${dir}: JS=${jsFile}, CSS=${cssFile}`);
 
+  // TanStack Start client bundle uses hydrateRoot(document) and expects window.$_TSR to exist.
+  // In pure static hosting environments like GitHub Pages, providing the $_TSR router contract
+  // allows TanStack Start's client runtime to mount seamlessly without hydration failure.
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -37,13 +40,23 @@ function prepareDir(dir) {
           var baseEl = document.querySelector("base");
           if (baseEl) baseEl.setAttribute("href", "/");
         }
+        window.$_TSR = {
+          h: function() { this.hydrated = true; },
+          e: function() { this.streamEnded = true; },
+          c: function() {},
+          p: function(fn) { this.initialized ? fn() : this.buffer.push(fn); },
+          buffer: [],
+          router: {
+            manifest: { routes: {} },
+            matches: []
+          }
+        };
       })();
     </script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>" />
     <link rel="stylesheet" href="./assets/${cssFile}" />
   </head>
   <body>
-    <div id="root"></div>
     <script type="module" src="./assets/${jsFile}"></script>
   </body>
 </html>
