@@ -67,6 +67,7 @@ function IncomesPage() {
     currency,
     setIsAddModalOpen,
     setEditingTransaction,
+    setDefaultFlowType,
     deleteTransaction,
     getSettledAmount,
   } = useApp();
@@ -305,6 +306,7 @@ function IncomesPage() {
           <Button
             onClick={() => {
               setEditingTransaction(null);
+              setDefaultFlowType("received");
               setIsAddModalOpen(true);
             }}
             className={`shadow-sm font-semibold transition-all h-9 text-xs sm:text-sm ${
@@ -589,6 +591,7 @@ function IncomesPage() {
           }}
           onOpenAddModal={() => {
             setEditingTransaction(null);
+            setDefaultFlowType("received");
             setIsAddModalOpen(true);
           }}
         />

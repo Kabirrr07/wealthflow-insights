@@ -185,14 +185,28 @@ export function TransactionModal() {
     handleClose();
   };
 
+  // Light tint matching the current direction: green for lent, red for borrowed.
+  const tintClasses =
+    currentMode === "debt"
+      ? flowType === "given"
+        ? "bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900/50"
+        : "bg-rose-50/70 dark:bg-rose-950/25 border-rose-200 dark:border-rose-900/50"
+      : "bg-blue-50/60 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900/50";
+
   return (
     <Dialog open={isAddModalOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="sm:max-w-[540px] max-w-[calc(100vw-1.5rem)] p-4 sm:p-6 max-h-[88vh] sm:max-h-[92vh] overflow-y-auto rounded-2xl">
+      <DialogContent
+        className={`sm:max-w-[540px] max-w-[calc(100vw-1.5rem)] p-4 sm:p-6 max-h-[88vh] sm:max-h-[92vh] overflow-y-auto rounded-2xl ${tintClasses}`}
+      >
         <DialogHeader>
           <div className="flex items-center gap-2.5 mb-1">
             <span
               className={`p-2 rounded-xl shadow-xs ${
-                currentMode === "income" ? "bg-blue-600 text-white" : "bg-rose-600 text-white"
+                currentMode === "income"
+                  ? "bg-blue-600 text-white"
+                  : flowType === "given"
+                    ? "bg-emerald-600 text-white"
+                    : "bg-rose-600 text-white"
               }`}
             >
               <Wallet className="w-5 h-5" />
@@ -242,7 +256,7 @@ export function TransactionModal() {
                 onClick={() => setFlowType("given")}
                 className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
                   flowType === "given"
-                    ? "bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 shadow-xs"
+                    ? "bg-emerald-500/10 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-xs"
                     : "border-border text-muted-foreground hover:bg-muted/60"
                 }`}
               >

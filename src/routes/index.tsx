@@ -87,6 +87,7 @@ export function DashboardPage() {
     currency,
     setIsAddModalOpen,
     setEditingTransaction,
+    setDefaultFlowType,
     monthlyIncomeGoal,
     settleDebt,
     getSettledAmount,
@@ -251,6 +252,7 @@ export function DashboardPage() {
           <Button
             onClick={() => {
               setEditingTransaction(null);
+              setDefaultFlowType("received");
               setIsAddModalOpen(true);
             }}
             className={`shadow-sm font-semibold h-9 text-xs sm:text-sm ${
@@ -576,6 +578,7 @@ export function DashboardPage() {
                 size="sm"
                 onClick={() => {
                   setEditingTransaction(null);
+                  setDefaultFlowType("received");
                   setIsAddModalOpen(true);
                 }}
                 className={

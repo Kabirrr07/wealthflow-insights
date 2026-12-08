@@ -126,48 +126,67 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
             </div>
           </DialogHeader>
 
-          {/* HERO — Remaining to receive or pay (main highlight) */}
+          {/* HERO — Remaining to receive or pay, net of lent vs borrowed */}
           {(() => {
+            const outstandingLent = sortedTx
+              .filter((t) => t.mode === "debt" && t.flowType === "given")
+              .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
+            const outstandingBorrowed = sortedTx
+              .filter((t) => t.mode === "debt" && t.flowType === "received")
+              .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
+            const netOutstanding = outstandingLent - outstandingBorrowed;
             const hasDebt = sortedTx.some((t) => t.mode === "debt");
-            const isOwed = hasDebt
-              ? sortedTx.some((t) => t.mode === "debt" && t.flowType === "given")
-              : false;
-            const remainingLabel = hasDebt
-              ? isOwed
+            const label = !hasDebt
+              ? "Net Balance"
+              : netOutstanding > 0
                 ? "Remaining to Receive"
-                : "Remaining to Pay"
-              : "Net Balance";
-            const remainingValue = hasDebt ? outstanding : Math.abs(contact.net);
-            const remainingPositive = hasDebt ? isOwed : contact.net >= 0;
-            const heroTone = remainingPositive ? "emerald" : "rose";
+                : netOutstanding < 0
+                  ? "Remaining to Pay"
+                  : "All Settled";
+            const value = hasDebt ? Math.abs(netOutstanding) : Math.abs(contact.net);
+            const positive = hasDebt ? netOutstanding >= 0 : contact.net >= 0;
+            const tone = netOutstanding === 0 && hasDebt ? "muted" : positive ? "emerald" : "rose";
             const toneClasses =
-              heroTone === "emerald"
+              tone === "emerald"
                 ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
-                : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60";
-            const iconClasses =
-              heroTone === "emerald"
+                : tone === "rose"
+                  ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60"
+                  : "bg-muted/40 border-border";
+            const accentClasses =
+              tone === "emerald"
                 ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400";
-            const valueClasses =
-              heroTone === "emerald"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400";
-            const Icon = remainingPositive ? ArrowDownLeft : ArrowUpRight;
+                : tone === "rose"
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-muted-foreground";
+            const Icon = positive ? ArrowDownLeft : ArrowUpRight;
             return (
               <div className={`rounded-2xl border p-4 sm:p-5 text-center ${toneClasses}`}>
                 <div
-                  className={`inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider ${iconClasses}`}
+                  className={`inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider ${accentClasses}`}
                 >
                   <Icon className="w-3.5 h-3.5" />
-                  {remainingLabel}
+                  {label}
                 </div>
-                <p className={`text-2xl sm:text-3xl font-extrabold ${valueClasses}`}>
-                  {remainingPositive ? "+" : "-"}
-                  {formatAmount(remainingValue)}
+                <p className={`text-2xl sm:text-3xl font-extrabold ${accentClasses}`}>
+                  {tone === "muted" ? "" : positive ? "+" : "-"}
+                  {formatAmount(value)}
                 </p>
-                <p className={`text-[11px] mt-1.5 ${iconClasses} font-medium`}>
-                  {remainingPositive ? "You are owed" : "You owe"} this amount
-                </p>
+                {hasDebt && netOutstanding !== 0 && (
+                  <p className={`text-[11px] mt-1.5 ${accentClasses} font-medium`}>
+                    Lent {formatAmount(outstandingLent)} − Borrowed{" "}
+                    {formatAmount(outstandingBorrowed)}
+                  </p>
+                )}
+                {hasDebt && netOutstanding === 0 && (
+                  <p className="text-[11px] mt-1.5 text-muted-foreground font-medium">
+                    Nothing outstanding in either direction
+                  </p>
+                )}
+                {!hasDebt && (
+                  <p className={`text-[11px] mt-1.5 ${accentClasses} font-medium`}>
+                    {positive ? "Net received" : "Net given"} across all records
+                  </p>
+                )}
               </div>
             );
           })()}

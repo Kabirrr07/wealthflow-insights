@@ -49,7 +49,8 @@ interface NavItem {
 }
 
 export const AppShell = ({ children }: AppShellProps) => {
-  const { mode, toggleMode, setIsAddModalOpen, setEditingTransaction } = useApp();
+  const { mode, toggleMode, setIsAddModalOpen, setEditingTransaction, setDefaultFlowType } =
+    useApp();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
   const navigate = useNavigate();
@@ -189,8 +190,9 @@ export const AppShell = ({ children }: AppShellProps) => {
 
   const openAdd = useCallback(() => {
     setEditingTransaction(null);
+    setDefaultFlowType(mode === "income" ? "received" : "received");
     setIsAddModalOpen(true);
-  }, [setEditingTransaction, setIsAddModalOpen]);
+  }, [setEditingTransaction, setIsAddModalOpen, setDefaultFlowType, mode]);
 
   const accentColor = isIncome ? "bg-blue-600" : "bg-rose-600";
   const accentText = isIncome
