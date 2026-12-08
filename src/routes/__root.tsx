@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportVibeError } from "../lib/vibe-error-reporting";
 import { AppProvider } from "../lib/store";
 import { AppShell } from "../components/AppShell";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Toaster } from "../components/ui/sonner";
 import { emojiFavicon } from "../lib/emoji-favicon";
 
@@ -130,10 +131,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-        <Toaster richColors position="top-right" />
+        <ErrorBoundary label="app-shell">
+          <AppShell>
+            <Outlet />
+          </AppShell>
+          <Toaster richColors position="top-right" />
+        </ErrorBoundary>
       </AppProvider>
     </QueryClientProvider>
   );
