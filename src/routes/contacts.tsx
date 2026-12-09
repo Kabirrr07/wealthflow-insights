@@ -177,16 +177,20 @@ function ContactsPage() {
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+      <div
+        className={`grid grid-cols-2 ${isIncome ? "sm:grid-cols-2" : "sm:grid-cols-4"} gap-2.5 sm:gap-3`}
+      >
         <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
           <div className="flex items-center gap-1.5 mb-1.5">
             <Users className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Contacts
+              {isIncome ? "Categories" : "Contacts"}
             </p>
           </div>
           <p className="text-lg font-extrabold text-foreground">{summary.count}</p>
-          <p className="text-[10px] text-muted-foreground">unique parties</p>
+          <p className="text-[10px] text-muted-foreground">
+            unique {isIncome ? "categories" : "parties"}
+          </p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
           <div className="flex items-center gap-1.5 mb-1.5">
@@ -199,28 +203,32 @@ function ContactsPage() {
             {formatAmount(summary.totalReceived)}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <ArrowUpRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isIncome ? "Given" : "Lent"}
+        {!isIncome && (
+          <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <ArrowUpRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Lent
+              </p>
+            </div>
+            <p className="text-base sm:text-lg font-extrabold text-blue-600 dark:text-blue-400 truncate">
+              {formatAmount(summary.totalGiven)}
             </p>
           </div>
-          <p className="text-base sm:text-lg font-extrabold text-blue-600 dark:text-blue-400 truncate">
-            {formatAmount(summary.totalGiven)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <ArrowRightLeft className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Outstanding
+        )}
+        {!isIncome && (
+          <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <ArrowRightLeft className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Outstanding
+              </p>
+            </div>
+            <p className="text-base sm:text-lg font-extrabold text-rose-600 dark:text-rose-400 truncate">
+              {formatAmount(summary.totalRemaining)}
             </p>
           </div>
-          <p className="text-base sm:text-lg font-extrabold text-rose-600 dark:text-rose-400 truncate">
-            {formatAmount(summary.totalRemaining)}
-          </p>
-        </div>
+        )}
       </div>
 
       {/* Search */}
@@ -323,45 +331,48 @@ function ContactsPage() {
                   </div>
                 </div>
 
-                {/* Quick Action Bar under contact card */}
-                <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2 border-t border-border bg-muted/25">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActionContact({ name: c.name, defaultAction: "settle" });
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors"
-                    title="Log Settle / Paid (Given)"
-                  >
-                    <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                    <span>Settle / Pay</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActionContact({ name: c.name, defaultAction: "borrow" });
-                    }}
-                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors"
-                    title="Log Borrow from contact"
-                  >
-                    <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                    <span>Borrow</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActionContact({ name: c.name, defaultAction: "lend" });
-                    }}
-                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors"
-                    title="Log money lent to contact (Given)"
-                  >
-                    <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    <span>Lend</span>
-                  </button>
-                </div>
+                {/* Quick Action Bar — only for debt mode (Settle/Borrow/Lend).
+                     Income contacts are just categories; only received income applies. */}
+                {!isIncome && (
+                  <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2 border-t border-border bg-muted/25">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActionContact({ name: c.name, defaultAction: "settle" });
+                      }}
+                      className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors"
+                      title="Log Settle / Paid (Given)"
+                    >
+                      <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                      <span>Settle / Pay</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActionContact({ name: c.name, defaultAction: "borrow" });
+                      }}
+                      className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors"
+                      title="Log Borrow from contact"
+                    >
+                      <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                      <span>Borrow</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActionContact({ name: c.name, defaultAction: "lend" });
+                      }}
+                      className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors"
+                      title="Log money lent to contact (Given)"
+                    >
+                      <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Lend</span>
+                    </button>
+                  </div>
+                )}
 
                 {/* Inline mini transaction preview (first 2) */}
                 {c.transactions.length > 0 && (
@@ -415,6 +426,11 @@ function ContactsPage() {
         onEdit={(tx) => {
           setSelectedContact(null);
           setEditingTransaction(tx);
+          setIsAddModalOpen(true);
+        }}
+        onAddIncome={() => {
+          setSelectedContact(null);
+          setEditingTransaction(null);
           setIsAddModalOpen(true);
         }}
       />

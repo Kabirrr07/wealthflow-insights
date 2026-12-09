@@ -73,10 +73,17 @@ interface ContactDetailDialogProps {
   contact: ContactSummary | null;
   onClose: () => void;
   onEdit: (tx: Transaction) => void;
+  onAddIncome?: () => void;
 }
 
-export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailDialogProps) {
-  const { categories, formatAmount, getSettledAmount } = useApp();
+export function ContactDetailDialog({
+  contact,
+  onClose,
+  onEdit,
+  onAddIncome,
+}: ContactDetailDialogProps) {
+  const { mode, categories, formatAmount, getSettledAmount } = useApp();
+  const isIncome = mode === "income";
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
   const [actionType, setActionType] = useState<ContactActionType | null>(null);
 
@@ -193,33 +200,46 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
             );
           })()}
 
-          {/* Quick Action Buttons: Settle / Pay, Borrow, Lend */}
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => setActionType("settle")}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors shadow-xs"
-            >
-              <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Settle / Pay</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActionType("borrow")}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors shadow-xs"
-            >
-              <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-              <span>Borrow</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActionType("lend")}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors shadow-xs"
-            >
-              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>Lend</span>
-            </button>
-          </div>
+          {/* Quick Action Buttons */}
+          {isIncome ? (
+            onAddIncome && (
+              <button
+                type="button"
+                onClick={onAddIncome}
+                className="w-full flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-300/60 dark:border-blue-800/60 transition-colors shadow-xs"
+              >
+                <ArrowDownLeft className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                <span>Add Income for this Category</span>
+              </button>
+            )
+          ) : (
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setActionType("settle")}
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors shadow-xs"
+              >
+                <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <span>Settle / Pay</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActionType("borrow")}
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors shadow-xs"
+              >
+                <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                <span>Borrow</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActionType("lend")}
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors shadow-xs"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Lend</span>
+              </button>
+            </div>
+          )}
 
           {/* Secondary stats — compact, de-emphasized */}
           <div className="grid grid-cols-3 gap-2">
