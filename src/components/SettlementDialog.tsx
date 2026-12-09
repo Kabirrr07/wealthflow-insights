@@ -26,6 +26,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     formatAmount,
     currency,
     addSettlement,
+    addTransaction,
     deleteSettlement,
     clearSettlementsForTransaction,
     getSettlements,
@@ -67,16 +68,40 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
       );
       return;
     }
+    const todayIso = date || new Date().toISOString().split("T")[0]!;
     addSettlement({
       transactionId: transaction.id,
       amount: numAmount,
-      date: date || new Date().toISOString().split("T")[0]!,
+      date: todayIso,
       note: note.trim() || undefined,
     });
+
+    // Log settle as transaction in ledger:
+    // If you borrowed (isLent is false), paying them is GIVEN.
+    // If you lent (isLent is true), receiving repayment is RECEIVED.
+    const contactName = transaction.counterparty || transaction.title;
+    addTransaction({
+      title: isLent
+        ? `Repayment received from ${contactName}`
+        : `Payment / Settle to ${contactName}`,
+      amount: numAmount,
+      date: todayIso,
+      mode: "debt",
+      flowType: isLent ? "received" : "given",
+      counterparty: transaction.counterparty,
+      category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
+      notes: note.trim()
+        ? `${note.trim()} (Settlement for ${transaction.title})`
+        : `Settlement for ${transaction.title}`,
+      isSettled: true,
+    });
+
     setAmount("");
     setNote("");
     toast.success(
-      isLent ? `${formatAmount(numAmount)} received back` : `${formatAmount(numAmount)} paid`,
+      isLent
+        ? `${formatAmount(numAmount)} received back (logged in transactions)`
+        : `${formatAmount(numAmount)} paid (logged as Given in transactions)`,
     );
   };
 
@@ -109,19 +134,34 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
       // Mark fully paid: log a payment entry for the remaining amount so the
       // payment history reflects the full settlement, then mark settled.
       const remainingToLog = Math.max(0, transaction.amount - settledAmount);
+      const todayIso = new Date().toISOString().split("T")[0]!;
       if (remainingToLog > 0) {
         addSettlement({
           transactionId: transaction.id,
           amount: remainingToLog,
-          date: new Date().toISOString().split("T")[0]!,
+          date: todayIso,
           note: "Marked as fully paid",
+        });
+        const contactName = transaction.counterparty || transaction.title;
+        addTransaction({
+          title: isLent
+            ? `Full settlement received from ${contactName}`
+            : `Full settlement paid to ${contactName}`,
+          amount: remainingToLog,
+          date: todayIso,
+          mode: "debt",
+          flowType: isLent ? "received" : "given",
+          counterparty: transaction.counterparty,
+          category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
+          notes: `Full settlement for ${transaction.title}`,
+          isSettled: true,
         });
       }
       settleDebt(transaction.id, true);
       toast.success(
         isLent
-          ? `${formatAmount(transaction.amount)} fully received`
-          : `${formatAmount(transaction.amount)} fully paid`,
+          ? `${formatAmount(transaction.amount)} fully received (logged in transactions)`
+          : `${formatAmount(transaction.amount)} fully paid (logged as Given in transactions)`,
       );
     }
   };

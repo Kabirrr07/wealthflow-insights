@@ -9,10 +9,12 @@ import {
   ArrowRightLeft,
   Calendar,
   Inbox,
+  HandCoins,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ContactDetailDialog, type ContactSummary } from "@/components/ContactDetailDialog";
+import { ContactActionDialog, type ContactActionType } from "@/components/ContactActionDialog";
 import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/contacts")({
@@ -67,6 +69,10 @@ function ContactsPage() {
   const isIncome = mode === "income";
   const [search, setSearch] = useState("");
   const [selectedContact, setSelectedContact] = useState<ContactSummary | null>(null);
+  const [actionContact, setActionContact] = useState<{
+    name: string;
+    defaultAction: ContactActionType;
+  } | null>(null);
 
   const categoryColorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -247,12 +253,15 @@ function ContactsPage() {
             const color = avatarColor(c.name);
             const netPositive = c.net >= 0;
             return (
-              <button
+              <div
                 key={c.name}
-                onClick={() => setSelectedContact(c)}
-                className="text-left rounded-2xl border border-border bg-card shadow-xs overflow-hidden hover:shadow-md hover:border-violet-300 dark:hover:border-violet-800 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+                className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden hover:shadow-md hover:border-violet-300 dark:hover:border-violet-800 transition-all flex flex-col justify-between"
               >
-                <div className="flex items-center gap-3 p-3.5 sm:p-4">
+                {/* Header clickable to open full details */}
+                <div
+                  onClick={() => setSelectedContact(c)}
+                  className="flex items-center gap-3 p-3.5 sm:p-4 cursor-pointer hover:bg-muted/15 transition-colors"
+                >
                   <div
                     className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-white shadow-xs shrink-0"
                     style={{ backgroundColor: color }}
@@ -314,9 +323,52 @@ function ContactsPage() {
                   </div>
                 </div>
 
+                {/* Quick Action Bar under contact card */}
+                <div className="flex items-center gap-1.5 px-3 sm:px-4 py-2 border-t border-border bg-muted/25">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActionContact({ name: c.name, defaultAction: "settle" });
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors"
+                    title="Log Settle / Paid (Given)"
+                  >
+                    <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Settle / Pay</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActionContact({ name: c.name, defaultAction: "borrow" });
+                    }}
+                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors"
+                    title="Log Borrow from contact"
+                  >
+                    <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                    <span>Borrow</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActionContact({ name: c.name, defaultAction: "lend" });
+                    }}
+                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-[11px] font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors"
+                    title="Log money lent to contact (Given)"
+                  >
+                    <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Lend</span>
+                  </button>
+                </div>
+
                 {/* Inline mini transaction preview (first 2) */}
                 {c.transactions.length > 0 && (
-                  <div className="border-t border-border bg-muted/20 px-3 sm:px-4 py-2 space-y-1">
+                  <div
+                    onClick={() => setSelectedContact(c)}
+                    className="border-t border-border bg-muted/15 px-3 sm:px-4 py-2 space-y-1 cursor-pointer hover:bg-muted/25 transition-colors"
+                  >
                     {c.transactions.slice(0, 2).map((tx) => {
                       const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
                       return (
@@ -351,7 +403,7 @@ function ContactsPage() {
                     )}
                   </div>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>
@@ -365,6 +417,13 @@ function ContactsPage() {
           setEditingTransaction(tx);
           setIsAddModalOpen(true);
         }}
+      />
+
+      <ContactActionDialog
+        open={!!actionContact}
+        onOpenChange={(o) => !o && setActionContact(null)}
+        contactName={actionContact?.name ?? ""}
+        defaultAction={actionContact?.defaultAction ?? "settle"}
       />
     </div>
   );

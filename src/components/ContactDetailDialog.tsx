@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { CategoryLink } from "@/components/CategoryModalProvider";
+import { ContactActionDialog, type ContactActionType } from "@/components/ContactActionDialog";
 
 export interface ContactSummary {
   name: string;
@@ -77,6 +78,7 @@ interface ContactDetailDialogProps {
 export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailDialogProps) {
   const { categories, formatAmount, getSettledAmount } = useApp();
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
+  const [actionType, setActionType] = useState<ContactActionType | null>(null);
 
   const open = !!contact;
 
@@ -190,6 +192,34 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
               </div>
             );
           })()}
+
+          {/* Quick Action Buttons: Settle / Pay, Borrow, Lend */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setActionType("settle")}
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800/60 transition-colors shadow-xs"
+            >
+              <HandCoins className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>Settle / Pay</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActionType("borrow")}
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 transition-colors shadow-xs"
+            >
+              <ArrowDownLeft className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              <span>Borrow</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActionType("lend")}
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 transition-colors shadow-xs"
+            >
+              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Lend</span>
+            </button>
+          </div>
 
           {/* Secondary stats — compact, de-emphasized */}
           <div className="grid grid-cols-3 gap-2">
@@ -355,6 +385,13 @@ export function ContactDetailDialog({ contact, onClose, onEdit }: ContactDetailD
         open={!!settleTarget}
         onOpenChange={(o) => !o && setSettleTarget(null)}
         transaction={settleTarget}
+      />
+
+      <ContactActionDialog
+        open={!!actionType}
+        onOpenChange={(o) => !o && setActionType(null)}
+        contactName={contact.name}
+        defaultAction={actionType ?? "settle"}
       />
     </>
   );

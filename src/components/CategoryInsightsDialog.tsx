@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,10 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Award,
-  Zap,
   Calendar,
-  TrendingUp,
   Edit2,
   HandCoins,
   CheckCircle2,
@@ -20,7 +17,6 @@ import {
   ArrowUpRight,
   Inbox,
   CalendarRange,
-  type LucideIcon,
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { RANGE_PRESETS } from "@/components/CategoryModalProvider";
@@ -61,32 +57,6 @@ interface Props {
   onCustomRangeChange: (r: { start: string; end: string } | null) => void;
 }
 
-function InsightStat({
-  label,
-  value,
-  icon: Icon,
-  accent,
-}: {
-  label: string;
-  value: ReactNode;
-  icon: LucideIcon;
-  accent: string;
-}) {
-  return (
-    <div className="p-2.5 rounded-xl border border-border bg-card">
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
-          {label}
-        </span>
-        <div className={`p-1 rounded-md ${accent}`}>
-          <Icon className="w-3 h-3" />
-        </div>
-      </div>
-      <p className="text-sm font-extrabold text-foreground tabular-nums truncate">{value}</p>
-    </div>
-  );
-}
-
 export function CategoryInsightsDialog({
   insights,
   onClose,
@@ -115,16 +85,8 @@ export function CategoryInsightsDialog({
     rangeStart,
     rangeEnd,
     transactions,
-    total,
-    lifetimeTotal,
-    thisMonth,
-    lastMonth,
-    last3Months,
     totalReceived,
     totalGiven,
-    avg,
-    highest,
-    monthly,
     count,
     lifetimeCount,
   } = insights;
@@ -135,7 +97,7 @@ export function CategoryInsightsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-[600px] max-w-[calc(100vw-1.5rem)] p-4 sm:p-6 max-h-[92vh] overflow-y-auto rounded-2xl">
+        <DialogContent className="sm:max-w-[560px] max-w-[calc(100vw-1.5rem)] p-4 sm:p-6 max-h-[92vh] overflow-y-auto rounded-2xl">
           <DialogHeader>
             <div className="flex items-center gap-3 mb-1">
               <div
@@ -241,120 +203,42 @@ export function CategoryInsightsDialog({
             )}
           </div>
 
-          {/* Time-based insights (always full-life) */}
-          <div className="grid grid-cols-3 gap-2">
-            <InsightStat
-              label="This Month"
-              value={formatShort(thisMonth)}
-              icon={Calendar}
-              accent="bg-blue-500/10 text-blue-600 dark:text-blue-400"
-            />
-            <InsightStat
-              label="Last Month"
-              value={formatShort(lastMonth)}
-              icon={TrendingUp}
-              accent="bg-violet-500/10 text-violet-600 dark:text-violet-400"
-            />
-            <InsightStat
-              label="Last 3M"
-              value={formatShort(last3Months)}
-              icon={TrendingUp}
-              accent="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            />
-          </div>
-
-          {/* Range-scoped flow + totals */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <InsightStat
-              label="In Range"
-              value={formatShort(total)}
-              icon={Zap}
-              accent="bg-muted text-muted-foreground"
-            />
-            <InsightStat
-              label="Received"
-              value={formatShort(totalReceived)}
-              icon={ArrowDownLeft}
-              accent="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            />
-            <InsightStat
-              label="Given"
-              value={formatShort(totalGiven)}
-              icon={ArrowUpRight}
-              accent="bg-rose-500/10 text-rose-600 dark:text-rose-400"
-            />
-            <InsightStat
-              label="Avg / Entry"
-              value={formatShort(avg)}
-              icon={Award}
-              accent="bg-amber-500/10 text-amber-600 dark:text-amber-400"
-            />
-          </div>
-
-          {/* Lifetime reference */}
-          <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/50">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Lifetime total
-            </span>
-            <span className="text-sm font-bold text-foreground tabular-nums">
-              {formatShort(lifetimeTotal)}{" "}
-              <span className="text-[10px] font-medium text-muted-foreground">
-                · {lifetimeCount} entries
-              </span>
-            </span>
-          </div>
-
-          {/* Monthly trend bars within range */}
-          {monthly.length > 0 && (
-            <div className="p-3 rounded-xl border border-border bg-card">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2.5">
-                Monthly trend ({monthly.length} active month{monthly.length === 1 ? "" : "s"} in
-                range)
+          {/* Clean, focused cards: ONLY Total Received and Total Given */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/25 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  Total Received
+                </span>
+                <div className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <ArrowDownLeft className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums truncate">
+                +{formatShort(totalReceived)}
               </p>
-              <div className="space-y-1.5">
-                {monthly.map((m) => {
-                  const max = Math.max(...monthly.map((x) => x.amount), 1);
-                  const pct = (m.amount / max) * 100;
-                  const label = new Date(m.key + "-01T00:00:00").toLocaleDateString("en-US", {
-                    month: "short",
-                    year: "2-digit",
-                  });
-                  return (
-                    <div key={m.key} className="flex items-center gap-2">
-                      <span className="text-[10px] text-muted-foreground w-12 shrink-0">
-                        {label}
-                      </span>
-                      <div className="flex-1 bg-muted h-2 rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(pct, 100)}%`, backgroundColor: color }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-semibold text-foreground w-16 text-right tabular-nums">
-                        {formatShort(m.amount)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Income / money received in selected range
+              </p>
             </div>
-          )}
 
-          {/* Highest entry */}
-          {highest && (
-            <div className="flex items-center justify-between p-3 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Highest in range
-                </p>
-                <p className="text-sm font-bold text-foreground truncate">{highest.title}</p>
-                <p className="text-[10px] text-muted-foreground">{highest.date}</p>
+            <div className="p-4 rounded-2xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25 shadow-xs">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                  Total Given
+                </span>
+                <div className="p-1.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400">
+                  <ArrowUpRight className="w-4 h-4" />
+                </div>
               </div>
-              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-                <Award className="w-4 h-4" />
-              </div>
+              <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tabular-nums truncate">
+                -{formatShort(totalGiven)}
+              </p>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Money given / paid in selected range
+              </p>
             </div>
-          )}
+          </div>
 
           {/* Transaction history — editable */}
           <div className="pt-1">
@@ -370,7 +254,7 @@ export function CategoryInsightsDialog({
                 <p className="text-xs text-muted-foreground">No transactions in this range.</p>
               </div>
             ) : (
-              <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[44vh] overflow-y-auto pr-1">
                 {transactions.map((tx) => {
                   const sa = getSettledAmount(tx.id);
                   const isIn = tx.flowType === "received";
