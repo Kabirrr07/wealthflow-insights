@@ -34,6 +34,51 @@ export interface ContactSummary {
   lastDate: string;
 }
 
+type RangeKey = "3m" | "6m" | "12m" | "all" | "custom";
+
+const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
+  { key: "3m", label: "3M" },
+  { key: "6m", label: "6M" },
+  { key: "12m", label: "12M" },
+  { key: "all", label: "All" },
+  { key: "custom", label: "Custom" },
+];
+
+/** Local-calendar YYYY-MM-DD (avoids UTC shifting of dates). */
+function toIsoLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function startOfMonthIso(): string {
+  const now = new Date();
+  return toIsoLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+}
+
+interface Bounds {
+  start: string | null;
+  end: string | null;
+}
+
+function periodBounds(range: RangeKey, from: string, to: string): Bounds {
+  if (range === "all") return { start: null, end: null };
+  if (range === "custom") {
+    if (from && to && from > to) return { start: to, end: from };
+    return { start: from || null, end: to || null };
+  }
+  const months = range === "3m" ? 3 : range === "6m" ? 6 : 12;
+  const d = new Date();
+  d.setMonth(d.getMonth() - months);
+  return { start: toIsoLocal(d), end: null };
+}
+
+function inBounds(date: string, b: Bounds): boolean {
+  if (b.start && date < b.start) return false;
+  if (b.end && date > b.end) return false;
+  return true;
+}
+
 function avatarColor(name: string): string {
   const palette = [
     "#3b82f6",
@@ -82,10 +127,13 @@ export function ContactDetailDialog({
   onEdit,
   onAddIncome,
 }: ContactDetailDialogProps) {
-  const { mode, categories, formatAmount, getSettledAmount } = useApp();
+  const { mode, categories, formatAmount, getSettledAmount, getSettlements } = useApp();
   const isIncome = mode === "income";
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
   const [actionType, setActionType] = useState<ContactActionType | null>(null);
+  const [range, setRange] = useState<RangeKey>("all");
+  const [customFrom, setCustomFrom] = useState<string>(() => startOfMonthIso());
+  const [customTo, setCustomTo] = useState<string>(() => toIsoLocal(new Date()));
 
   const open = !!contact;
 
@@ -106,10 +154,74 @@ export function ContactDetailDialog({
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   );
 
-  // Outstanding across debt-mode records only
-  const outstanding = sortedTx
-    .filter((t) => t.mode === "debt" && !t.isSettled)
-    .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
+  // ---- Date range (affects period stats + history only) ----
+  const bounds = periodBounds(range, customFrom, customTo);
+  const periodTx = sortedTx.filter((t) => inBounds(t.date, bounds));
+  const periodIn = periodTx
+    .filter((t) => t.flowType === "received")
+    .reduce((s, t) => s + t.amount, 0);
+  const periodOut = periodTx
+    .filter((t) => t.flowType === "given")
+    .reduce((s, t) => s + t.amount, 0);
+  const periodNet = periodIn - periodOut;
+
+  // ---- All-time debt position (drives the hero + deduction) ----
+  const lentTx = sortedTx.filter((t) => t.mode === "debt" && t.flowType === "given");
+  const borrowedTx = sortedTx.filter((t) => t.mode === "debt" && t.flowType === "received");
+  // Amount already covered by payments. Fully-settled flags count as the full amount.
+  const settledOf = (t: Transaction) =>
+    t.isSettled ? t.amount : Math.min(t.amount, getSettledAmount(t.id));
+  const totalLent = lentTx.reduce((s, t) => s + t.amount, 0);
+  const receivedAll = lentTx.reduce((s, t) => s + settledOf(t), 0);
+  const owedToYou = totalLent - receivedAll;
+  const totalBorrowed = borrowedTx.reduce((s, t) => s + t.amount, 0);
+  const paidAll = borrowedTx.reduce((s, t) => s + settledOf(t), 0);
+  const youOwe = totalBorrowed - paidAll;
+  const netOutstanding = owedToYou - youOwe;
+  const hasDebt = sortedTx.some((t) => t.mode === "debt");
+
+  // ---- Period settlement totals (payments logged inside the selected range) ----
+  const settlementsInPeriod = (txs: Transaction[]) =>
+    txs.reduce(
+      (s, t) =>
+        s +
+        getSettlements(t.id)
+          .filter((st) => inBounds(st.date, bounds))
+          .reduce((a, st) => a + st.amount, 0),
+      0,
+    );
+  const periodReceived = settlementsInPeriod(lentTx);
+  const periodPaid = settlementsInPeriod(borrowedTx);
+
+  const rangeLabel =
+    range === "custom"
+      ? `${customFrom || "…"} → ${customTo || "…"}`
+      : (RANGE_OPTIONS.find((r) => r.key === range)?.label ?? "All");
+
+  // ---- Hero tone ----
+  const heroLabel = !hasDebt
+    ? "Net Balance"
+    : netOutstanding > 0
+      ? "Remaining to Receive"
+      : netOutstanding < 0
+        ? "Remaining to Pay"
+        : "All Settled";
+  const heroValue = hasDebt ? Math.abs(netOutstanding) : Math.abs(contact.net);
+  const heroPositive = hasDebt ? netOutstanding >= 0 : contact.net >= 0;
+  const heroTone = netOutstanding === 0 && hasDebt ? "muted" : heroPositive ? "emerald" : "rose";
+  const heroToneClasses =
+    heroTone === "emerald"
+      ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
+      : heroTone === "rose"
+        ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60"
+        : "bg-muted/40 border-border";
+  const heroAccent =
+    heroTone === "emerald"
+      ? "text-emerald-600 dark:text-emerald-400"
+      : heroTone === "rose"
+        ? "text-rose-600 dark:text-rose-400"
+        : "text-muted-foreground";
+  const HeroIcon = heroPositive ? ArrowDownLeft : ArrowUpRight;
 
   return (
     <>
@@ -135,70 +247,58 @@ export function ContactDetailDialog({
             </div>
           </DialogHeader>
 
-          {/* HERO — Remaining to receive or pay, net of lent vs borrowed */}
-          {(() => {
-            const outstandingLent = sortedTx
-              .filter((t) => t.mode === "debt" && t.flowType === "given")
-              .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
-            const outstandingBorrowed = sortedTx
-              .filter((t) => t.mode === "debt" && t.flowType === "received")
-              .reduce((s, t) => s + Math.max(0, t.amount - getSettledAmount(t.id)), 0);
-            const netOutstanding = outstandingLent - outstandingBorrowed;
-            const hasDebt = sortedTx.some((t) => t.mode === "debt");
-            const label = !hasDebt
-              ? "Net Balance"
-              : netOutstanding > 0
-                ? "Remaining to Receive"
-                : netOutstanding < 0
-                  ? "Remaining to Pay"
-                  : "All Settled";
-            const value = hasDebt ? Math.abs(netOutstanding) : Math.abs(contact.net);
-            const positive = hasDebt ? netOutstanding >= 0 : contact.net >= 0;
-            const tone = netOutstanding === 0 && hasDebt ? "muted" : positive ? "emerald" : "rose";
-            const toneClasses =
-              tone === "emerald"
-                ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
-                : tone === "rose"
-                  ? "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60"
-                  : "bg-muted/40 border-border";
-            const accentClasses =
-              tone === "emerald"
-                ? "text-emerald-600 dark:text-emerald-400"
-                : tone === "rose"
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-muted-foreground";
-            const Icon = positive ? ArrowDownLeft : ArrowUpRight;
-            return (
-              <div className={`rounded-2xl border p-4 sm:p-5 text-center ${toneClasses}`}>
-                <div
-                  className={`inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider ${accentClasses}`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  {label}
+          {/* HERO — Remaining to receive or pay */}
+          <div className={`rounded-2xl border p-4 sm:p-5 text-center ${heroToneClasses}`}>
+            <div
+              className={`inline-flex items-center gap-1.5 mb-2 text-[10px] font-bold uppercase tracking-wider ${heroAccent}`}
+            >
+              <HeroIcon className="w-3.5 h-3.5" />
+              {heroLabel}
+            </div>
+            <p className={`text-2xl sm:text-3xl font-extrabold ${heroAccent}`}>
+              {heroTone === "muted" ? "" : heroPositive ? "+" : "-"}
+              {formatAmount(heroValue)}
+            </p>
+
+            {/* Deduction breakdown (debt mode) */}
+            {hasDebt && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-left">
+                <div className="rounded-xl bg-card/80 border border-border px-3 py-2">
+                  <p className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground">
+                    Lent − Received
+                  </p>
+                  <p className="text-xs font-semibold text-foreground mt-0.5">
+                    {formatAmount(totalLent)} <span className="text-muted-foreground">−</span>{" "}
+                    <span className="text-emerald-600 dark:text-emerald-400">
+                      {formatAmount(receivedAll)}
+                    </span>
+                  </p>
+                  <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                    = {formatAmount(owedToYou)} to receive
+                  </p>
                 </div>
-                <p className={`text-2xl sm:text-3xl font-extrabold ${accentClasses}`}>
-                  {tone === "muted" ? "" : positive ? "+" : "-"}
-                  {formatAmount(value)}
-                </p>
-                {hasDebt && netOutstanding !== 0 && (
-                  <p className={`text-[11px] mt-1.5 ${accentClasses} font-medium`}>
-                    Lent {formatAmount(outstandingLent)} − Borrowed{" "}
-                    {formatAmount(outstandingBorrowed)}
+                <div className="rounded-xl bg-card/80 border border-border px-3 py-2">
+                  <p className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground">
+                    Borrowed − Paid
                   </p>
-                )}
-                {hasDebt && netOutstanding === 0 && (
-                  <p className="text-[11px] mt-1.5 text-muted-foreground font-medium">
-                    Nothing outstanding in either direction
+                  <p className="text-xs font-semibold text-foreground mt-0.5">
+                    {formatAmount(totalBorrowed)} <span className="text-muted-foreground">−</span>{" "}
+                    <span className="text-amber-600 dark:text-amber-400">
+                      {formatAmount(paidAll)}
+                    </span>
                   </p>
-                )}
-                {!hasDebt && (
-                  <p className={`text-[11px] mt-1.5 ${accentClasses} font-medium`}>
-                    {positive ? "Net received" : "Net given"} across all records
+                  <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">
+                    = {formatAmount(youOwe)} to pay
                   </p>
-                )}
+                </div>
               </div>
-            );
-          })()}
+            )}
+            {!hasDebt && (
+              <p className={`text-[11px] mt-1.5 ${heroAccent} font-medium`}>
+                {heroPositive ? "Net received" : "Net given"} across all records
+              </p>
+            )}
+          </div>
 
           {/* Quick Action Buttons */}
           {isIncome ? (
@@ -241,7 +341,70 @@ export function ContactDetailDialog({
             </div>
           )}
 
-          {/* Secondary stats — compact, de-emphasized */}
+          {/* Date range selector */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Calendar className="w-3.5 h-3.5" />
+                Period · {rangeLabel}
+              </div>
+              <div
+                className="inline-flex p-0.5 rounded-lg bg-muted border border-border"
+                role="tablist"
+                aria-label="Date range"
+              >
+                {RANGE_OPTIONS.map((r) => {
+                  const active = r.key === range;
+                  return (
+                    <button
+                      key={r.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setRange(r.key)}
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                        active
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {range === "custom" && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    From
+                  </span>
+                  <input
+                    type="date"
+                    value={customFrom}
+                    max={customTo || undefined}
+                    onChange={(e) => setCustomFrom(e.target.value)}
+                    className="w-full h-9 px-2 rounded-lg border border-input bg-background text-xs"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    To
+                  </span>
+                  <input
+                    type="date"
+                    value={customTo}
+                    min={customFrom || undefined}
+                    onChange={(e) => setCustomTo(e.target.value)}
+                    className="w-full h-9 px-2 rounded-lg border border-input bg-background text-xs"
+                  />
+                </label>
+              </div>
+            )}
+          </div>
+
+          {/* Period stats */}
           <div className="grid grid-cols-3 gap-2">
             <div className="text-center px-2 py-2 rounded-lg bg-muted/30">
               <div className="flex items-center justify-center gap-1 mb-0.5">
@@ -251,7 +414,7 @@ export function ContactDetailDialog({
                 </span>
               </div>
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                {formatAmount(contact.totalReceived)}
+                {formatAmount(periodIn)}
               </p>
             </div>
             <div className="text-center px-2 py-2 rounded-lg bg-muted/30 border-x border-border">
@@ -262,7 +425,7 @@ export function ContactDetailDialog({
                 </span>
               </div>
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                {formatAmount(contact.totalGiven)}
+                {formatAmount(periodOut)}
               </p>
             </div>
             <div className="text-center px-2 py-2 rounded-lg bg-muted/30">
@@ -274,22 +437,52 @@ export function ContactDetailDialog({
               </div>
               <p
                 className={`text-xs font-semibold truncate ${
-                  netPositive
+                  periodNet >= 0
                     ? "text-emerald-600 dark:text-emerald-400"
                     : "text-rose-600 dark:text-rose-400"
                 }`}
               >
-                {netPositive ? "+" : "-"}
-                {formatAmount(Math.abs(contact.net))}
+                {periodNet >= 0 ? "+" : "-"}
+                {formatAmount(Math.abs(periodNet))}
               </p>
             </div>
           </div>
+
+          {/* Received / Paid in period (debt mode) */}
+          {hasDebt && (
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30">
+                <div className="min-w-0">
+                  <p className="text-[9px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-semibold">
+                    Received
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">from them</p>
+                </div>
+                <p className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+                  {formatAmount(periodReceived)}
+                </p>
+              </div>
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/30">
+                <div className="min-w-0">
+                  <p className="text-[9px] uppercase tracking-wider text-amber-700 dark:text-amber-300 font-semibold">
+                    Paid
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">to them</p>
+                </div>
+                <p className="text-sm font-extrabold text-amber-600 dark:text-amber-400 truncate">
+                  {formatAmount(periodPaid)}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Transaction list */}
           <div className="pt-2">
             <div className="flex items-center justify-between mb-2.5">
               <h4 className="text-sm font-bold text-foreground">History</h4>
-              <span className="text-[11px] text-muted-foreground">{sortedTx.length} entries</span>
+              <span className="text-[11px] text-muted-foreground">
+                {periodTx.length} of {sortedTx.length} entries
+              </span>
             </div>
 
             {sortedTx.length === 0 ? (
@@ -297,9 +490,14 @@ export function ContactDetailDialog({
                 <Inbox className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
                 <p className="text-xs text-muted-foreground">No transactions for this contact.</p>
               </div>
+            ) : periodTx.length === 0 ? (
+              <div className="py-8 text-center">
+                <Inbox className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
+                <p className="text-xs text-muted-foreground">No transactions in this period.</p>
+              </div>
             ) : (
               <div className="space-y-2 max-h-[44vh] overflow-y-auto pr-1">
-                {sortedTx.map((tx) => {
+                {periodTx.map((tx) => {
                   const catColor = categoryColorMap.get(tx.category) || "#3b82f6";
                   const sa = getSettledAmount(tx.id);
                   const badge = txBadge(tx);
