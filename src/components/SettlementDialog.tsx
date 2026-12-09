@@ -86,7 +86,11 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
         : `Payment / Settle to ${contactName}`,
       amount: numAmount,
       date: todayIso,
-      mode: "debt",
+      // Log as an INCOME-mode entry so repayments don't create phantom
+      // Borrowed/Lent records. A lent repayment is income received; a
+      // borrowed-debt payment is income given out. Outstanding balances
+      // are tracked separately via the settlements log.
+      mode: "income",
       flowType: isLent ? "received" : "given",
       counterparty: transaction.counterparty,
       category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
@@ -149,7 +153,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
             : `Full settlement paid to ${contactName}`,
           amount: remainingToLog,
           date: todayIso,
-          mode: "debt",
+          mode: "income",
           flowType: isLent ? "received" : "given",
           counterparty: transaction.counterparty,
           category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
