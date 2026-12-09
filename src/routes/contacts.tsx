@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ContactDetailDialog, type ContactSummary } from "@/components/ContactDetailDialog";
 import { ContactActionDialog, type ContactActionType } from "@/components/ContactActionDialog";
+import { ContactIncomeTimeline } from "@/components/ContactIncomeTimeline";
 import { emojiFavicon } from "@/lib/emoji-favicon";
 
 export const Route = createFileRoute("/contacts")({
@@ -330,6 +331,14 @@ function ContactsPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Income over time — per-contact range selector + mini chart */}
+                {isIncome && (
+                  <ContactIncomeTimeline
+                    transactions={c.transactions}
+                    formatAmount={formatAmount}
+                  />
+                )}
 
                 {/* Quick Action Bar — only for debt mode (Settle/Borrow/Lend).
                      Income contacts are just categories; only received income applies. */}
