@@ -113,26 +113,9 @@ export function ContactActionDialog({
         }
       }
 
-      // Log the settlement transaction in the ledger as an INCOME-mode entry
-      // (received in / given out) so it doesn't create a phantom Borrowed or
-      // Lent record. Outstanding balances are tracked via the settlements log.
-      addTransaction({
-        title: isRepayingBorrowed
-          ? `Payment / Settle to ${contactName}`
-          : `Repayment received from ${contactName}`,
-        amount: numAmount,
-        date: todayIso,
-        mode: "income",
-        flowType: isRepayingBorrowed ? "given" : "received",
-        counterparty: contactName,
-        category: isRepayingBorrowed ? "Debt Repayment" : "Loan Recovery",
-        notes: note.trim() ? `${note.trim()} (Settlement)` : `Settled with ${contactName}`,
-        isSettled: true,
-      });
-
       toast.success(
         isRepayingBorrowed
-          ? `Logged ${formatAmount(numAmount)} paid to ${contactName} (Given)`
+          ? `Logged ${formatAmount(numAmount)} paid to ${contactName}`
           : `Logged ${formatAmount(numAmount)} received from ${contactName}`,
       );
     } else if (action === "borrow") {

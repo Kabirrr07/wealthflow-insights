@@ -26,7 +26,6 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
     formatAmount,
     currency,
     addSettlement,
-    addTransaction,
     deleteSettlement,
     clearSettlementsForTransaction,
     getSettlements,
@@ -76,36 +75,10 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
       note: note.trim() || undefined,
     });
 
-    // Log settle as transaction in ledger:
-    // If you borrowed (isLent is false), paying them is GIVEN.
-    // If you lent (isLent is true), receiving repayment is RECEIVED.
-    const contactName = transaction.counterparty || transaction.title;
-    addTransaction({
-      title: isLent
-        ? `Repayment received from ${contactName}`
-        : `Payment / Settle to ${contactName}`,
-      amount: numAmount,
-      date: todayIso,
-      // Log as an INCOME-mode entry so repayments don't create phantom
-      // Borrowed/Lent records. A lent repayment is income received; a
-      // borrowed-debt payment is income given out. Outstanding balances
-      // are tracked separately via the settlements log.
-      mode: "income",
-      flowType: isLent ? "received" : "given",
-      counterparty: contactName,
-      category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
-      notes: note.trim()
-        ? `${note.trim()} (Settlement for ${transaction.title})`
-        : `Settlement for ${transaction.title}`,
-      isSettled: true,
-    });
-
     setAmount("");
     setNote("");
     toast.success(
-      isLent
-        ? `${formatAmount(numAmount)} received back (logged in transactions)`
-        : `${formatAmount(numAmount)} paid (logged as Given in transactions)`,
+      isLent ? `${formatAmount(numAmount)} received back` : `${formatAmount(numAmount)} paid`,
     );
   };
 
@@ -146,26 +119,12 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
           date: todayIso,
           note: "Marked as fully paid",
         });
-        const contactName = transaction.counterparty || transaction.title;
-        addTransaction({
-          title: isLent
-            ? `Full settlement received from ${contactName}`
-            : `Full settlement paid to ${contactName}`,
-          amount: remainingToLog,
-          date: todayIso,
-          mode: "income",
-          flowType: isLent ? "received" : "given",
-          counterparty: contactName,
-          category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
-          notes: `Full settlement for ${transaction.title}`,
-          isSettled: true,
-        });
       }
       settleDebt(transaction.id, true);
       toast.success(
         isLent
-          ? `${formatAmount(transaction.amount)} fully received (logged in transactions)`
-          : `${formatAmount(transaction.amount)} fully paid (logged as Given in transactions)`,
+          ? `${formatAmount(transaction.amount)} fully received`
+          : `${formatAmount(transaction.amount)} fully paid`,
       );
     }
   };
