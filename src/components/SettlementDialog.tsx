@@ -92,7 +92,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
       // are tracked separately via the settlements log.
       mode: "income",
       flowType: isLent ? "received" : "given",
-      counterparty: transaction.counterparty,
+      counterparty: contactName,
       category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
       notes: note.trim()
         ? `${note.trim()} (Settlement for ${transaction.title})`
@@ -155,7 +155,7 @@ export function SettlementDialog({ open, onOpenChange, transaction }: Settlement
           date: todayIso,
           mode: "income",
           flowType: isLent ? "received" : "given",
-          counterparty: transaction.counterparty,
+          counterparty: contactName,
           category: transaction.category || (isLent ? "Loan Recovery" : "Debt Repayment"),
           notes: `Full settlement for ${transaction.title}`,
           isSettled: true,

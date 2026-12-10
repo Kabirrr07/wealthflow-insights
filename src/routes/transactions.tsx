@@ -12,6 +12,8 @@ import {
   Zap,
   TrendingUp,
   Layers,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { useConfirm } from "@/components/useConfirm";
+import { FlowToggle } from "@/components/FlowToggle";
 import { toast } from "sonner";
 import { emojiFavicon } from "@/lib/emoji-favicon";
 import {
@@ -80,6 +83,7 @@ function TransactionsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [settlementFilter, setSettlementFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortOption>("date_desc");
+  const [flowFilter, setFlowFilter] = useState<"all" | "in" | "out">("all");
   const [settleTarget, setSettleTarget] = useState<(typeof transactions)[number] | null>(null);
 
   const categoryColorMap = useMemo(() => {
@@ -137,6 +141,9 @@ function TransactionsPage() {
       if (settlementFilter === "unsettled") list = list.filter(({ tx }) => !tx.isSettled);
     }
 
+    if (flowFilter === "in") list = list.filter(({ tx }) => tx.flowType === "received");
+    if (flowFilter === "out") list = list.filter(({ tx }) => tx.flowType === "given");
+
     return [...list].sort((a, b) => {
       if (sortBy === "date_desc")
         return new Date(b.tx.date).getTime() - new Date(a.tx.date).getTime();
@@ -154,6 +161,7 @@ function TransactionsPage() {
     typeFilter,
     searchQuery,
     settlementFilter,
+    flowFilter,
     sortBy,
   ]);
 
@@ -168,6 +176,16 @@ function TransactionsPage() {
       c[r.typeKey] = (c[r.typeKey] ?? 0) + 1;
     });
     return c;
+  }, [allTx]);
+
+  const flowTotals = useMemo(() => {
+    const inAmt = allTx
+      .filter((r) => r.tx.flowType === "received")
+      .reduce((s, r) => s + r.tx.amount, 0);
+    const outAmt = allTx
+      .filter((r) => r.tx.flowType === "given")
+      .reduce((s, r) => s + r.tx.amount, 0);
+    return { inAmt, outAmt };
   }, [allTx]);
 
   const sumByType = useMemo(() => {
@@ -332,6 +350,15 @@ function TransactionsPage() {
           ))}
         </div>
       </div>
+
+      <FlowToggle
+        flowFilter={flowFilter}
+        setFlowFilter={setFlowFilter}
+        allCount={allTx.length}
+        inAmount={flowTotals.inAmt}
+        outAmount={flowTotals.outAmt}
+        formatAmount={formatAmount}
+      />
 
       {/* Type pills */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

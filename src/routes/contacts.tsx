@@ -6,7 +6,6 @@ import {
   Search,
   ArrowUpRight,
   ArrowDownLeft,
-  ArrowRightLeft,
   Calendar,
   Inbox,
   HandCoins,
@@ -86,7 +85,13 @@ function ContactsPage() {
   // borrower / lender / bank counterparty. Transactions without one are bucketed
   // under "Uncategorized".
   const contacts = useMemo<ContactSummary[]>(() => {
-    const modeTx = transactions.filter((t) => t.mode === mode);
+    // In income mode the "contact" is the income category (income-mode txs only).
+    // In debt mode the contact is the borrower/lender/bank counterparty — and we
+    // also pull in income-mode settlement logs (repayments received / payments made)
+    // that carry the same counterparty, so received/given payments show here too.
+    const modeTx = isIncome
+      ? transactions.filter((t) => t.mode === mode)
+      : transactions.filter((t) => (t.counterparty ?? "").trim() !== "");
     const map = new Map<string, Transaction[]>();
     modeTx.forEach((t) => {
       const key = isIncome
@@ -134,13 +139,25 @@ function ContactsPage() {
     return contacts.filter((c) => c.name.toLowerCase().includes(q));
   }, [contacts, search]);
 
-  // Aggregate summary
+  // Aggregate summary — outstanding split by direction (never combined)
   const summary = useMemo(() => {
     const totalReceived = contacts.reduce((s, c) => s + c.totalReceived, 0);
     const totalGiven = contacts.reduce((s, c) => s + c.totalGiven, 0);
-    const totalRemaining = contacts.reduce((s, c) => s + c.remaining, 0);
-    return { totalReceived, totalGiven, totalRemaining, count: contacts.length };
-  }, [contacts]);
+    let toPay = 0;
+    let toReceive = 0;
+    contacts.forEach((c) => {
+      const debtItems = c.transactions.filter((t) => t.mode === "debt");
+      const settledOf = (t: Transaction) =>
+        t.isSettled ? t.amount : Math.min(t.amount, getSettledAmount(t.id));
+      toReceive += debtItems
+        .filter((t) => t.flowType === "given")
+        .reduce((s, t) => s + (t.amount - settledOf(t)), 0);
+      toPay += debtItems
+        .filter((t) => t.flowType === "received")
+        .reduce((s, t) => s + (t.amount - settledOf(t)), 0);
+    });
+    return { totalReceived, totalGiven, toPay, toReceive, count: contacts.length };
+  }, [contacts, getSettledAmount]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -177,9 +194,9 @@ function ContactsPage() {
         </Button>
       </div>
 
-      {/* Summary cards */}
+      {/* Summary cards — Remaining balance highlighted, not gross totals */}
       <div
-        className={`grid grid-cols-2 ${isIncome ? "sm:grid-cols-2" : "sm:grid-cols-4"} gap-2.5 sm:gap-3`}
+        className={`grid grid-cols-2 ${isIncome ? "sm:grid-cols-2" : "sm:grid-cols-3"} gap-2.5 sm:gap-3`}
       >
         <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
           <div className="flex items-center gap-1.5 mb-1.5">
@@ -193,42 +210,49 @@ function ContactsPage() {
             unique {isIncome ? "categories" : "parties"}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isIncome ? "Received" : "Borrowed"}
-            </p>
-          </div>
-          <p className="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
-            {formatAmount(summary.totalReceived)}
-          </p>
-        </div>
-        {!isIncome && (
+        {isIncome ? (
           <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
             <div className="flex items-center gap-1.5 mb-1.5">
-              <ArrowUpRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Lent
+                Received
               </p>
             </div>
-            <p className="text-base sm:text-lg font-extrabold text-blue-600 dark:text-blue-400 truncate">
-              {formatAmount(summary.totalGiven)}
+            <p className="text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+              {formatAmount(summary.totalReceived)}
             </p>
           </div>
-        )}
-        {!isIncome && (
-          <div className="rounded-2xl border border-border bg-card p-3.5 shadow-xs">
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <ArrowRightLeft className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Outstanding
+        ) : (
+          <>
+            {/* Remaining to Pay — highlighted */}
+            <div className="rounded-2xl p-3.5 shadow-md text-white relative overflow-hidden bg-gradient-to-br from-rose-600 via-rose-700 to-rose-900">
+              <div className="absolute -right-6 -bottom-6 w-20 h-20 bg-white/10 rounded-full blur-xl pointer-events-none" />
+              <div className="flex items-center gap-1.5 mb-1.5 relative">
+                <ArrowDownLeft className="w-3.5 h-3.5" />
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                  Remaining to Pay
+                </p>
+              </div>
+              <p className="text-lg sm:text-xl font-extrabold relative truncate">
+                {formatAmount(summary.toPay)}
               </p>
+              <p className="text-[10px] text-white/60 relative">borrowed still outstanding</p>
             </div>
-            <p className="text-base sm:text-lg font-extrabold text-rose-600 dark:text-rose-400 truncate">
-              {formatAmount(summary.totalRemaining)}
-            </p>
-          </div>
+            {/* Remaining to Receive — highlighted */}
+            <div className="col-span-2 sm:col-span-1 rounded-2xl p-3.5 shadow-md text-white relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800">
+              <div className="absolute -right-6 -bottom-6 w-20 h-20 bg-white/10 rounded-full blur-xl pointer-events-none" />
+              <div className="flex items-center gap-1.5 mb-1.5 relative">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                  Remaining to Receive
+                </p>
+              </div>
+              <p className="text-lg sm:text-xl font-extrabold relative truncate">
+                {formatAmount(summary.toReceive)}
+              </p>
+              <p className="text-[10px] text-white/60 relative">lent still outstanding</p>
+            </div>
+          </>
         )}
       </div>
 
@@ -261,6 +285,23 @@ function ContactsPage() {
           {filteredContacts.map((c) => {
             const color = avatarColor(c.name);
             const netPositive = c.net >= 0;
+            // Remaining balance per contact — split by direction, never combined
+            const debtItems = c.transactions.filter((t) => t.mode === "debt");
+            const settledOf = (t: Transaction) =>
+              t.isSettled ? t.amount : Math.min(t.amount, getSettledAmount(t.id));
+            const lentOut = debtItems
+              .filter((t) => t.flowType === "given")
+              .reduce((s, t) => s + (t.amount - settledOf(t)), 0);
+            const borrowedOut = debtItems
+              .filter((t) => t.flowType === "received")
+              .reduce((s, t) => s + (t.amount - settledOf(t)), 0);
+            const netOut = lentOut - borrowedOut;
+            const outToneClass =
+              netOut > 0
+                ? "text-emerald-600 dark:text-emerald-400"
+                : netOut < 0
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-muted-foreground";
             return (
               <div
                 key={c.name}
@@ -303,31 +344,41 @@ function ContactsPage() {
                       )}
                     </div>
                   </div>
-                  {/* Net badge */}
+                  {/* Remaining balance — highlighted (debt) / Net (income) */}
                   <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span
-                      className={`text-[10px] font-semibold uppercase tracking-wider ${
-                        netPositive
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
-                    >
-                      Net
-                    </span>
-                    <span
-                      className={`text-sm sm:text-base font-extrabold ${
-                        netPositive
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
-                    >
-                      {netPositive ? "+" : "-"}
-                      {formatAmount(Math.abs(c.net))}
-                    </span>
-                    {!isIncome && c.remaining > 0 && (
-                      <span className="text-[10px] text-rose-600 dark:text-rose-400 font-semibold">
-                        {formatAmount(c.remaining)} due
-                      </span>
+                    {isIncome ? (
+                      <>
+                        <span
+                          className={`text-[10px] font-semibold uppercase tracking-wider ${
+                            netPositive
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          Net
+                        </span>
+                        <span
+                          className={`text-sm sm:text-base font-extrabold ${
+                            netPositive
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                          }`}
+                        >
+                          {netPositive ? "+" : "-"}
+                          {formatAmount(Math.abs(c.net))}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span
+                          className={`text-[10px] font-semibold uppercase tracking-wider ${outToneClass}`}
+                        >
+                          {netOut > 0 ? "To Receive" : netOut < 0 ? "To Pay" : "All Settled"}
+                        </span>
+                        <span className={`text-sm sm:text-base font-extrabold ${outToneClass}`}>
+                          {netOut === 0 ? "✓" : formatAmount(Math.abs(netOut))}
+                        </span>
+                      </>
                     )}
                   </div>
                 </div>

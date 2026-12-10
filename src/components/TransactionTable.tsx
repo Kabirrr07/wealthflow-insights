@@ -255,11 +255,22 @@ function TransactionGroup({
             </div>
           </div>
           <div className="text-right shrink-0">
-            <p className={`text-base font-extrabold ${cc.header}`}>{formatAmount(totalAmount)}</p>
-            {!isIncome && totalSettled > 0 && (
-              <p className="text-[10px] text-muted-foreground">
-                Due {formatAmount(Math.max(0, totalAmount - totalSettled))}
-              </p>
+            {dimmed ? (
+              <>
+                <p className={`text-base font-extrabold ${cc.header}`}>
+                  {formatAmount(totalAmount)}
+                </p>
+                <p className="text-[10px] text-muted-foreground">settled &amp; collected</p>
+              </>
+            ) : (
+              <>
+                <p className={`text-base font-extrabold ${cc.header}`}>
+                  {formatAmount(Math.max(0, totalAmount - totalSettled))}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  remaining of {formatAmount(totalAmount)}
+                </p>
+              </>
             )}
           </div>
         </div>
