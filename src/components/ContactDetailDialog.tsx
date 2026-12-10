@@ -18,10 +18,12 @@ import {
   HandCoins,
   CheckCircle2,
   Inbox,
+  Trash2,
 } from "lucide-react";
 import { SettlementDialog } from "@/components/SettlementDialog";
 import { CategoryLink } from "@/components/CategoryModalProvider";
 import { ContactActionDialog, type ContactActionType } from "@/components/ContactActionDialog";
+import { useConfirm } from "@/components/useConfirm";
 
 export interface ContactSummary {
   name: string;
@@ -127,7 +129,9 @@ export function ContactDetailDialog({
   onEdit,
   onAddIncome,
 }: ContactDetailDialogProps) {
-  const { mode, categories, formatAmount, getSettledAmount, getSettlements } = useApp();
+  const { mode, categories, formatAmount, getSettledAmount, getSettlements, deleteTransaction } =
+    useApp();
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const isIncome = mode === "income";
   const [settleTarget, setSettleTarget] = useState<Transaction | null>(null);
   const [actionType, setActionType] = useState<ContactActionType | null>(null);
@@ -168,6 +172,10 @@ export function ContactDetailDialog({
   // ---- All-time debt position (drives the hero + deduction) ----
   const lentTx = sortedTx.filter((t) => t.mode === "debt" && t.flowType === "given");
   const borrowedTx = sortedTx.filter((t) => t.mode === "debt" && t.flowType === "received");
+  const hasDebt = sortedTx.some((t) => t.mode === "debt");
+  // Check if this contact only has lent transactions (no borrowed debt at all)
+  const isLentOnly = lentTx.length > 0 && borrowedTx.length === 0;
+
   // Amount already covered by payments. Fully-settled flags count as the full amount.
   const settledOf = (t: Transaction) =>
     t.isSettled ? t.amount : Math.min(t.amount, getSettledAmount(t.id));
@@ -178,7 +186,6 @@ export function ContactDetailDialog({
   const paidAll = borrowedTx.reduce((s, t) => s + settledOf(t), 0);
   const youOwe = totalBorrowed - paidAll;
   const netOutstanding = owedToYou - youOwe;
-  const hasDebt = sortedTx.some((t) => t.mode === "debt");
 
   // ---- Period settlement totals (payments logged inside the selected range) ----
   const settlementsInPeriod = (txs: Transaction[]) =>
@@ -201,14 +208,27 @@ export function ContactDetailDialog({
   // ---- Hero tone ----
   const heroLabel = !hasDebt
     ? "Net Balance"
-    : netOutstanding > 0
-      ? "Remaining to Receive"
-      : netOutstanding < 0
-        ? "Remaining to Pay"
-        : "All Settled";
-  const heroValue = hasDebt ? Math.abs(netOutstanding) : Math.abs(contact.net);
-  const heroPositive = hasDebt ? netOutstanding >= 0 : contact.net >= 0;
-  const heroTone = netOutstanding === 0 && hasDebt ? "muted" : heroPositive ? "emerald" : "rose";
+    : isLentOnly
+      ? owedToYou <= 0
+        ? "All Received"
+        : "Remaining to Receive"
+      : netOutstanding > 0
+        ? "Remaining to Receive"
+        : netOutstanding < 0
+          ? "Remaining to Pay"
+          : "All Settled";
+  const heroValue = isLentOnly
+    ? owedToYou
+    : hasDebt
+      ? Math.abs(netOutstanding)
+      : Math.abs(contact.net);
+  const heroPositive = isLentOnly ? true : hasDebt ? netOutstanding >= 0 : contact.net >= 0;
+  const heroTone =
+    (isLentOnly ? owedToYou === 0 : netOutstanding === 0 && hasDebt)
+      ? "muted"
+      : heroPositive
+        ? "emerald"
+        : "rose";
   const heroToneClasses =
     heroTone === "emerald"
       ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60"
@@ -261,7 +281,7 @@ export function ContactDetailDialog({
             </p>
 
             {/* Deduction breakdown (debt mode) */}
-            {hasDebt && (
+            {hasDebt && !isLentOnly && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 text-left">
                 <div className="rounded-xl bg-card/80 border border-border px-3 py-2">
                   <p className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground">
@@ -293,6 +313,22 @@ export function ContactDetailDialog({
                 </div>
               </div>
             )}
+            {isLentOnly && (
+              <div className="rounded-xl bg-card/80 border border-border px-3 py-2 mt-3 text-left">
+                <p className="text-[9px] uppercase tracking-wider font-semibold text-muted-foreground">
+                  Total Lent − Received
+                </p>
+                <p className="text-xs font-semibold text-foreground mt-0.5">
+                  {formatAmount(totalLent)} <span className="text-muted-foreground">−</span>{" "}
+                  <span className="text-emerald-600 dark:text-emerald-400">
+                    {formatAmount(receivedAll)}
+                  </span>
+                </p>
+                <p className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  = {formatAmount(owedToYou)} remaining to receive
+                </p>
+              </div>
+            )}
             {!hasDebt && (
               <p className={`text-[11px] mt-1.5 ${heroAccent} font-medium`}>
                 {heroPositive ? "Net received" : "Net given"} across all records
@@ -312,6 +348,25 @@ export function ContactDetailDialog({
                 <span>Add Income for this Category</span>
               </button>
             )
+          ) : isLentOnly ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setActionType("settle")}
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-800/60 transition-colors shadow-xs"
+              >
+                <HandCoins className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Record Received Payment</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActionType("lend")}
+                className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 transition-colors shadow-xs"
+              >
+                <ArrowUpRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                <span>Lend More</span>
+              </button>
+            </div>
           ) : (
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -449,7 +504,7 @@ export function ContactDetailDialog({
           </div>
 
           {/* Received / Paid in period (debt mode) */}
-          {hasDebt && (
+          {hasDebt && !isLentOnly && (
             <div className="grid grid-cols-2 gap-2">
               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30">
                 <div className="min-w-0">
@@ -473,6 +528,19 @@ export function ContactDetailDialog({
                   {formatAmount(periodPaid)}
                 </p>
               </div>
+            </div>
+          )}
+          {isLentOnly && (
+            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/30">
+              <div className="min-w-0">
+                <p className="text-[9px] uppercase tracking-wider text-emerald-700 dark:text-emerald-300 font-semibold">
+                  Repayments Received in Period
+                </p>
+                <p className="text-[10px] text-muted-foreground">repaid by {contact.name}</p>
+              </div>
+              <p className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+                {formatAmount(periodReceived)}
+              </p>
             </div>
           )}
 
@@ -581,6 +649,22 @@ export function ContactDetailDialog({
                             title="Edit"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={async () => {
+                              const ok = await confirm({
+                                title: "Delete transaction?",
+                                description: `Are you sure you want to delete "${tx.title}" (${formatAmount(tx.amount)})? This cannot be undone.`,
+                                confirmLabel: "Delete",
+                              });
+                              if (ok) {
+                                deleteTransaction(tx.id);
+                              }
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-rose-600 rounded-lg hover:bg-muted transition-colors"
+                            title="Delete transaction"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
